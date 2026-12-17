@@ -1,0 +1,14 @@
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "{{QUESTION_TEXT}}",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "{{ANSWER_TEXT}}"
+      }
+    }
+  ]
+}
