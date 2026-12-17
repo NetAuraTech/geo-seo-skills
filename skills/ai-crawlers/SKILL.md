@@ -1,6 +1,6 @@
 ---
 name: ai-crawlers
-description: Analyze who can read a site: robots.txt per-bot status for AI crawlers, Cloudflare-managed robots, training opt-outs vs search-crawler blocks. Use when asked which AI bots can access a URL, or to check AI crawler access, robots.txt, or training opt-outs.
+description: "Analyze who can read a site: robots.txt per-bot status for AI crawlers, Cloudflare-managed robots, training opt-outs vs search-crawler blocks. Use when asked which AI bots can access a URL, or to check AI crawler access, robots.txt, or training opt-outs."
 ---
 
 # /ai-crawlers <url>

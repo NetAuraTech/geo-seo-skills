@@ -73,6 +73,59 @@ Available scripts are listed in the `scripts/` directory. The runner resolves sc
 
 **Security:** The runner only executes existing Python files inside `scripts/`. Unknown scripts, paths outside `scripts/`, and non-`.py` files are rejected.
 
+## Per-harness installation
+
+The skills are plain Agent Skills directories (`skills/<name>/SKILL.md` +
+`WORKFLOW.md` + `references/`), so installation per harness is one of:
+native discovery, a drop-in copy, or the AGENTS.md router fallback.
+
+### OpenCode (primary, tested)
+
+OpenCode discovers skills natively. Point it at this repository (or copy
+`skills/` into your project's skill location); each `SKILL.md` frontmatter is
+loaded automatically and the body lazy-loads on invocation. The optional
+tool-call guard plugin lives in `plugins/opencode/` (see its README).
+
+### Pi (tested — discovery + loading)
+
+Pi implements the same Agent Skills specification and loads `AGENTS.md`
+context files natively. Drop-in from a checkout of this repo:
+
+```bash
+mkdir -p .pi/skills          # project-level (or ~/.pi/agent/skills for global)
+cp -r skills/* .pi/skills/
+```
+
+`AGENTS.md` at the repo root is picked up automatically when Pi runs in the
+checkout. Single-skill alternative: `pi --skill /path/to/skills/ai-crawlers`.
+Verification details: `docs/harnesses/pi.md`.
+
+### DeepSeek Harness (theoretical — format-compatible, not end-to-end tested)
+
+dsh's local skill provider scans `.dsh/skills/` and `.agents/skills/` under
+the project root (and `~/.dsh/skills`, `~/.agents/skills` for user level), and
+`dsh-agent-instructions` loads the root `AGENTS.md` by default. Drop-in:
+
+```bash
+mkdir -p .agents/skills
+cp -r skills/* .agents/skills/
+```
+
+Then run `dsh web` and select the workspace. Not verified end-to-end (no API
+key / developer preview at investigation time); see `docs/harnesses/deepseek.md`
+for what was and was not run.
+
+### Any other harness (documented fallback)
+
+No skill mechanism? The fallback is harness-agnostic:
+
+1. The agent reads the root `AGENTS.md` — the intent→skill router — and follows
+   the named skill's `WORKFLOW.md` as the canonical procedure.
+2. All scripts run through the single runner: `python scripts/runner.py
+   <script-name> [args...]` (stdlib-only, no downloads).
+3. Optional live-data extensions are wired by the user with their own keys
+   (MCP or direct API), never through a hosted bridge.
+
 ## Testing
 
 The test suite requires pytest (the sole test dependency):
