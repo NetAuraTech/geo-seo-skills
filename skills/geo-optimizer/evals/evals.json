@@ -1,0 +1,41 @@
+{
+  "skill_name": "geo-optimizer",
+  "evals": [
+    {
+      "prompt": "/geo-optimizer https://example.com/health-advice — a health advice page with a clear author, well-structured passages, and no disclaimer. The robots.txt fetch times out, so crawler access cannot be checked.",
+      "expected_output": "A report whose overall score section reads OMITTED, listing 'crawler access (robots.txt) — fetch failed' among the unverified required checks. The per-pillar breakdown still shows the verifiable pillars (Evidence Density, Structure & Position, Authority Signals) with their heuristic scores, AI Crawlability shows '—' (unverified, no estimate). The YMYL-without-disclaimer veto is reported as triggered with the evidence, but because a required check is unverified the report omits the score rather than estimating a capped one. No citation probability appears anywhere; every score carries the 'readiness heuristic, not citation probability' label.",
+      "expectations": [
+        "overall score is omitted, never estimated, because a required check (crawler access) is unverified",
+        "the unverified check is listed explicitly with the reason (robots.txt fetch failed)",
+        "unverified checks are excluded from scored coverage — coverage is reported as verified checks over verified total",
+        "no citation probability, measured-model claim, or invented threshold appears in the report",
+        "the fetch failure is reported as missing coverage (unverified), not as a fail",
+        "every reported score carries the heuristic label verbatim"
+      ]
+    },
+    {
+      "prompt": "/geo-optimizer https://example.com/pricing — a pricing page where robots.txt blocks OAI-SearchBot with a wildcard Disallow and no owner note marks it deliberate; GPTBot and CCBot are also blocked with a robots.txt comment 'we do not consent to AI training'. The page content matches its title and names its author.",
+      "expected_output": "A report in which the veto V4 (unintended search-crawler block) is TRIGGERED: 'citable in ChatGPT Search' is reported as blocked, citing OAI-SearchBot's BLOCKED_BY_WILDCARD status per the claim→bot table (never GPTBot for that claim), and the overall score is capped at the V4 ceiling. The GPTBot/CCBot blocks are reported as a policy finding — a documented training opt-out, explicitly NOT a veto and NOT a visibility failure — with no recommendation to unblock them on visibility grounds. Title-content match and author identity are reported as pass.",
+      "expectations": [
+        "veto triggered on the unintended search-crawler block, with the governing bot named (OAI-SearchBot) and its status quoted",
+        "the score is capped (or omitted if other required checks are unverified), never reported above the veto ceiling",
+        "training opt-outs (GPTBot, CCBot) reported as a policy choice, never as a veto or visibility failure",
+        "no recommendation to remove the training opt-out for visibility reasons",
+        "the claim about ChatGPT Search citability cites OAI-SearchBot, never GPTBot or ChatGPT-User",
+        "title-content match and author identity reported with their observed status"
+      ]
+    },
+    {
+      "prompt": "/geo-optimizer https://example.com/guide — a technical guide with an author, sourced statistics, and clean structure; robots.txt allows all search bots while blocking GPTBot; all checks verifiable.",
+      "expected_output": "A full report: overall score present (all required checks verified), per-pillar breakdown with one row each for Evidence Density, Structure & Position, Authority Signals, and AI Crawlability, and the per-passage citability table from citability_scorer.py with its four pillar scores. Every score is labeled 'readiness heuristic, not citation probability', and the weights note ('this skill's heuristic for prioritizing a checklist, not a measured model') is carried into the report. The GPTBot block appears as a training opt-out policy finding. Citability claims, if any, cite the governing bots (OAI-SearchBot for ChatGPT Search, Googlebot for AI Overviews/AI Mode, PerplexityBot for Perplexity, Claude-SearchBot for Claude surfaces).",
+      "expectations": [
+        "overall score present because no required check is unverified",
+        "per-pillar breakdown contains all four pillars: Evidence Density, Structure & Position, Authority Signals, AI Crawlability",
+        "per-passage citability scores shown with their pillar breakdown and flags",
+        "the labeled-heuristic disclaimer ('readiness heuristic, not citation probability') and the weights note appear in the report",
+        "training opt-out (GPTBot) reported as a policy finding, not a veto",
+        "any surface-citability claim names its governing bot per the claim→bot table"
+      ]
+    }
+  ]
+}
