@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /tmp/
+
+Content-Signal: ai-train=no, mystery-key=yes
