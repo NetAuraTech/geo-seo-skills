@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JSON-LD @graph fixture</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "Fixture Org",
+      "url": "http://127.0.0.1:{port}/",
+      "sameAs": ["https://www.wikidata.org/wiki/Q42"]
+    },
+    {
+      "@type": "WebPage",
+      "name": "JSON-LD @graph fixture",
+      "description": "Page carrying a JSON-LD @graph with two entities"
+    },
+    {
+      "@type": "Article",
+      "headline": "Structured data with @graph",
+      "author": {"@type": "Person", "name": "Fixture Author"}
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<h1>JSON-LD @graph fixture</h1>
+<p>This page carries a single JSON-LD block with an @graph array holding
+an Organization, a WebPage, and an Article entity. Scripts that flatten
+@graph must surface each entity as its own block.</p>
+</body>
+</html>

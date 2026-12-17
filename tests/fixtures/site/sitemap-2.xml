@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>http://127.0.0.1:{port}/jsonld-graph.html</loc>
+  </url>
+  <url>
+    <loc>https://cdn.example.com/off-domain-page.html</loc>
+  </url>
+  <url>
+    <loc>https://www.example.org/partner-landing</loc>
+  </url>
+</urlset>
