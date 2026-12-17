@@ -1,0 +1,14 @@
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "{{SITE_NAME}}",
+  "url": "{{SITE_URL}}",
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": {
+      "@type": "EntryPoint",
+      "urlTemplate": "{{SEARCH_URL_TEMPLATE}}"
+    },
+    "query-input": "required name={{SEARCH_QUERY_PARAM}}"
+  }
+}
