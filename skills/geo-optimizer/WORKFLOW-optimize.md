@@ -20,9 +20,10 @@ refusal cases live in [references/rewrite-patterns.md](references/rewrite-patter
 - The user supplies raw text or a file instead of a URL.
 
 **Scope honesty:** this skill ships **audit and optimize modes**. The
-strategy and measure modes arrive in later tickets (#19, #20). If asked
-for strategy or measurement, say they are not implemented yet — never
-imply them.
+strategy and measure modes have their own workflows
+([WORKFLOW-strategy.md](WORKFLOW-strategy.md),
+[WORKFLOW-measure.md](WORKFLOW-measure.md)) — never imply a mode this file
+does not cover; route the request to the workflow that does.
 
 Honesty contract (spec #1) — inherited in full by optimize mode, and
 non-negotiable:
