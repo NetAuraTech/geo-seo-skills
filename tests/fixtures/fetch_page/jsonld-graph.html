@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JSON-LD @graph fixture (fetch_page)</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "Fetch Page Org",
+      "url": "https://example.com/"
+    },
+    {
+      "@type": "WebPage",
+      "name": "JSON-LD @graph fixture (fetch_page)"
+    },
+    {
+      "@type": "Article",
+      "headline": "Flattening @graph",
+      "author": {"@type": "Person", "name": "Nested Author"}
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "Second block product"
+}
+</script>
+</head>
+<body>
+<h1>JSON-LD @graph fixture</h1>
+<p>One @graph block with three entities plus a plain Product block.</p>
+</body>
+</html>
