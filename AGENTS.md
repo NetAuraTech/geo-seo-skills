@@ -53,7 +53,7 @@ ticket.
 | "Why isn't my site indexed", "crawlability/indexation problems", "Core Web Vitals", "redirect chains", "SSR vs SPA", "hreflang", "sitemap problems" | `skills/seo-technical/SKILL.md` | planned — ticket #28 |
 | "Is my content trustworthy", "E-E-A-T review", "author credentials", "thin content", "is my content fresh enough" | `skills/seo-content/SKILL.md` | implemented |
 | "Add schema markup", "validate my JSON-LD", "generate Product/Article/FAQ structured data" | `skills/schema-markup/SKILL.md` | planned — ticket #26 |
-| "Write me a report", "client-ready audit report", "PDF report", "month-over-month delta" | `skills/report/SKILL.md` | planned — tickets #12 (template, merged), #23 (PDF/HTML), #24 (baselines/delta) |
+| "Write me a report", "client-ready audit report", "PDF report", "month-over-month delta" | `skills/report/SKILL.md` | planned — tickets #12 (template, merged), #23 (PDF/HTML), #24 (baselines/delta: `scripts/baseline_manager.py`, merged) |
 | "Keyword research", "cluster my keywords", "search intent analysis", "what should I write about" (supplied data first: Search Console export, keyword list) | `skills/keyword-research/SKILL.md` | planned — ticket #30 |
 | "Analyze my backlinks", "internal link audit", "orphan pages", "anchor text analysis" | `skills/backlinks/SKILL.md` | planned — ticket #31 |
 
