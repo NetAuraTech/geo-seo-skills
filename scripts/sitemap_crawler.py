@@ -80,10 +80,10 @@ def crawl(base_url: str, *, max_pages: int, rate_limit: float,
             body = fetch(url)
         except (urllib.error.URLError, OSError) as exc:
             skipped.append({"url": url, "reason": f"fetch failed: {exc}"})
-            return None
-        finally:
+        else:
             last_request = time.monotonic()
-        return body
+            return body
+        return None
 
     def record_entry(loc: str, meta: dict, source: str) -> None:
         nonlocal truncated
@@ -132,8 +132,54 @@ def crawl(base_url: str, *, max_pages: int, rate_limit: float,
                     loc = (loc_el.text or "").strip()
                     if loc:
                         record_entry(loc, meta, source)
+
+    def parse_index(body: bytes, source: str) -> None:
+        """Handle a sitemap index: fetch each child sitemap (same off-domain guard)."""
+        nonlocal truncated
+        try:
+            root = ET.fromstring(body)
+        except ET.ParseError as exc:
+            skipped.append({"url": source, "reason": f"XML parse error: {exc}"})
+            return
+        for sitemap_el in root:
+            if _strip_ns(sitemap_el.tag) != "sitemap":
+                continue
+            child_loc = next(
+                ((c.text or "").strip() for c in sitemap_el
+                 if _strip_ns(c.tag) == "loc"),
+                "",
+            )
+            if not child_loc:
+                continue
+            child_host = host_of(child_loc)
+            if child_host != origin_host:
+                # The off-domain guard applies to index children, not just pages.
+                skipped.append({
+                    "url": child_loc,
+                    "reason": "off-domain: child sitemap host {!r} differs from "
+                              "audited origin {!r} — skipped, not fetched"
+                              .format(child_host, origin_host),
+                    "found_in": source,
+                })
+                continue
+            sitemap_urls_checked.append(child_loc)
+            child_body = throttled_get(child_loc)
+            if child_body is not None:
+                parse_sitemap(child_body, child_loc)
             if truncated:
                 return
+
+    def parse_sitemap(body: bytes, source: str) -> None:
+        """Dispatch one sitemap document: index -> children, else treat as urlset."""
+        try:
+            root = ET.fromstring(body)
+        except ET.ParseError as exc:
+            skipped.append({"url": source, "reason": f"XML parse error: {exc}"})
+            return
+        if _strip_ns(root.tag) == "sitemapindex":
+            parse_index(body, source)
+        else:
+            parse_urlset(body, source)
 
     # Locate the sitemap: explicit path, or the standard candidates.
     candidates = (sitemap_path,) if sitemap_path else SITEMAP_CANDIDATES
@@ -157,7 +203,7 @@ def crawl(base_url: str, *, max_pages: int, rate_limit: float,
             "truncated": truncated,
         }, 1
 
-    parse_urlset(body, sitemap_url)
+    parse_sitemap(body, sitemap_url)
     return {
         "origin": origin,
         "sitemap_url": sitemap_url,

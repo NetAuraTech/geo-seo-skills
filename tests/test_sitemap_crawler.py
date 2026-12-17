@@ -17,6 +17,7 @@ import json
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -144,3 +145,108 @@ def test_simple_sitemap_lists_pages_with_metadata(site):
 
     pricing = by_url[f"{base}/pricing"]
     assert pricing["lastmod"] is None
+
+
+def test_sitemap_index_falls_back_and_fetches_child_sitemaps(site):
+    """With no /sitemap.xml, /sitemap_index.xml is used and children are crawled."""
+    server = site("index")
+    doc = run_json(server.base_url)
+    base = server.base_url
+
+    assert doc["sitemap_url"] == f"{base}/sitemap_index.xml"
+    assert f"{base}/child-one.xml" in doc["sitemaps_checked"]
+    assert f"{base}/child-two.xml" in doc["sitemaps_checked"]
+
+    urls = {p["url"] for p in doc["pages"]}
+    assert urls == {f"{base}/index.html", f"{base}/docs/intro", f"{base}/contact"}
+    # Metadata survived the index -> child hop.
+    by_url = {p["url"]: p for p in doc["pages"]}
+    assert by_url[f"{base}/index.html"]["lastmod"] == "2026-01-15"
+    assert by_url[f"{base}/docs/intro"]["priority"] == "0.8"
+    assert not doc["truncated"]
+
+
+def test_off_domain_urls_are_skipped_with_reason_and_never_fetched(site):
+    """Headline guard: URLs on another host are reported as skipped, not crawled."""
+    server = site("index")
+    doc = run_json(server.base_url)
+
+    reasons = {s["url"]: s["reason"] for s in doc["skipped"]}
+    off_domain = "https://cdn.example.com/off-domain-page.html"
+    assert off_domain in reasons
+    assert "off-domain" in reasons[off_domain].lower()
+    # The off-domain URL is reported but never listed as a page.
+    assert off_domain not in {p["url"] for p in doc["pages"]}
+
+
+def test_off_domain_index_child_is_never_fetched(site):
+    """The off-domain guard applies to sitemap-index children, not just pages."""
+    server = site("offdomain")
+    doc = run_json(server.base_url)
+
+    reasons = {s["url"]: s["reason"] for s in doc["skipped"]}
+    evil_child = "https://evil.example.net/malicious-sitemap.xml"
+    assert evil_child in reasons
+    assert "off-domain" in reasons[evil_child].lower()
+    # The evil child must not appear among fetched sitemaps.
+    assert evil_child not in doc["sitemaps_checked"]
+
+    # The in-domain child was still crawled; its lookalike-host URL was skipped.
+    assert {p["url"] for p in doc["pages"]} == {f"{server.base_url}/index.html"}
+    lookalike = "http://sub.127.0.0.1.evil.example.net/lookalike"
+    assert lookalike in reasons
+    assert "off-domain" in reasons[lookalike].lower()
+
+
+def test_origin_with_trailing_path_still_works(site):
+    """A URL past the origin (e.g. https://example.com/blog) still anchors the crawl."""
+    server = site("simple")
+    doc = run_json(server.base_url + "/blog/")
+
+    assert doc["origin"] == server.base_url
+    assert len(doc["pages"]) == 3
+
+
+def test_max_pages_cap_truncates_with_truncated_flag(site):
+    """--max-pages caps the page list; dropped pages are reported, flag set."""
+    server = site("cap")
+    doc = run_json(server.base_url, "--max-pages", "3")
+
+    assert len(doc["pages"]) == 3
+    assert [p["url"] for p in doc["pages"]] == [
+        f"{server.base_url}/page-01",
+        f"{server.base_url}/page-02",
+        f"{server.base_url}/page-03",
+    ]
+    assert doc["truncated"] is True
+    dropped = {s["url"] for s in doc["skipped"] if "cap" in s["reason"]}
+    assert dropped == {
+        f"{server.base_url}/page-04",
+        f"{server.base_url}/page-05",
+        f"{server.base_url}/page-06",
+        f"{server.base_url}/page-07",
+        f"{server.base_url}/page-08",
+        f"{server.base_url}/page-09",
+        f"{server.base_url}/page-10",
+    }
+
+
+def test_no_cap_truncation_flag_when_under_the_limit(site):
+    """A sitemap smaller than the cap is reported complete, not truncated."""
+    server = site("cap")
+    doc = run_json(server.base_url)
+
+    assert len(doc["pages"]) == 10
+    assert doc["truncated"] is False
+
+
+def test_rate_limit_spaces_out_requests(site):
+    """--rate-limit enforces a minimum gap between HTTP requests (index + 2 children)."""
+    server = site("index")
+    started = time.monotonic()
+    doc = run_json(server.base_url, "--rate-limit", "0.4")
+    elapsed = time.monotonic() - started
+
+    # 3 requests (index + child-one + child-two) => at least 2 gaps of 0.4s.
+    assert elapsed >= 0.8, f"rate limit not honored: {elapsed:.2f}s for 3 requests"
+    assert len(doc["pages"]) == 3
