@@ -58,8 +58,10 @@ jobs:
       # Script contract tests + evals.json schema validation
       # (tests/test_evals_schema.py) + report golden tests
       # (tests/test_report_template.py) — one pytest run covers all of it.
+      # Optional tests (E2E smoke, @pytest.mark.optional) are deselected
+      # while the fixture site stabilizes (docs/ci.md).
       - name: pytest
-        run: python -m pytest tests/ -v
+        run: python -m pytest tests/ -v -m "not optional"
 
       # Unsourced-statistics gate (honesty contract, spec issue #1):
       # fails when a number in skills/*/references/*.md has no

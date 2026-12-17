@@ -118,6 +118,7 @@ test("guard 3: valid JSON-LD document in args → allow", () => {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: "Acme",
+    url: "https://acme.example",
   });
   const d = decideToolCall("write", {
     filePath: "/workspace/out/ld.json",
@@ -159,7 +160,7 @@ test("guard 3: HTML with ld+json script block, invalid → deny", () => {
 
 test("guard 3: HTML with valid ld+json script block → allow", () => {
   const html =
-    '<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"X"}</script></head></html>';
+    '<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"X","image":"https://x.example/i.png","offers":{"@type":"Offer","price":"9"}}</script></head></html>';
   const d = decideToolCall("write", { filePath: "/x.html", content: html });
   assert.equal(d.decision, "allow");
 });
@@ -173,10 +174,37 @@ test("guard 3: @graph nodes are validated (valid graph → allow)", () => {
   assert.equal(d.decision, "allow");
 });
 
-test("guard 3: validateJsonLd seam returns error list (ticket #25 hook)", () => {
+test("guard 3: validateJsonLd seam returns error list (shipped-validator mirror)", () => {
   assert.deepEqual(validateJsonLd({ "@context": "https://schema.org", "@type": "Thing" }), []);
   assert.ok(validateJsonLd("{oops").length > 0);
   assert.ok(validateJsonLd({ name: "no context or type" }).length >= 2);
+});
+
+test("guard 3: hollow markup (required property missing) → deny", () => {
+  // Product without offers — hollow markup the shipped validator
+  // (scripts/schema_validator.py) would also flag; the plugin catches the
+  // basics structurally, no subprocess.
+  const doc = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: "X",
+    image: "https://x.example/i.png",
+  });
+  const d = decideToolCall("write", { filePath: "/x.json", content: doc });
+  assert.equal(d.decision, "deny");
+  assert.ok(d.errors.some((e) => /hollow markup/i.test(e)));
+  assert.ok(d.errors.some((e) => /offers/.test(e)));
+});
+
+test("guard 3: hollow markup inside @graph nodes → deny", () => {
+  const doc = JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "Article", headline: "H", author: "A" }, // missing datePublished
+    ],
+  });
+  const errors = validateJsonLd(doc);
+  assert.ok(errors.some((e) => /hollow markup/.test(e) && /datePublished/.test(e)));
 });
 
 test("guard 3: plain content without JSON-LD is untouched by the guard", () => {

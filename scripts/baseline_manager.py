@@ -131,12 +131,8 @@ def validate_domain(domain: str) -> str:
     return normalized
 
 
-def baselines_root(data_dir: Path) -> Path:
-    return Path(data_dir)
-
-
 def domain_dir(data_dir: Path, domain: str) -> Path:
-    return baselines_root(data_dir) / validate_domain(domain)
+    return data_dir / validate_domain(domain)
 
 
 def month_of_audit(audit: dict) -> str:
@@ -283,7 +279,7 @@ def save_baseline(data_dir: Path, domain: str, audit_path: Path) -> dict:
         "runs_in_month": len(runs),
         "audit_date": run.get("audit_date"),
         "score_omitted": overall_score(audit) is None,
-        "data_dir": str(baselines_root(data_dir)),
+        "data_dir": str(data_dir),
     }
 
 
@@ -319,7 +315,7 @@ def list_baselines(data_dir: Path, domain: str) -> dict:
         "ok": True,
         "action": "list",
         "domain": domain_norm,
-        "data_dir": str(baselines_root(data_dir)),
+        "data_dir": str(data_dir),
         "directory_exists": target.is_dir(),
         "months": months,
     }
@@ -354,7 +350,7 @@ def load_baseline_for_month(data_dir: Path, domain: str, month: str) -> tuple[di
     return select_runs_for_comparison(month_file)
 
 
-def month_bounds(domain: str, months: list[str]) -> tuple[str, str]:
+def month_bounds(months: list[str]) -> tuple[str, str]:
     """Resolve the from/to months of a delta (defaults: last two stored)."""
     if len(months) >= 2:
         return months[-2], months[-1]
@@ -413,7 +409,7 @@ def build_delta_report(data_dir: Path, domain: str, month_from: str | None, mont
     months = available_months(data_dir, domain)
     if not months:
         raise ValueError(
-            f"no baselines stored for domain {domain!r} in {baselines_root(data_dir)} — "
+            f"no baselines stored for domain {domain!r} in {data_dir} — "
             "save an audit first (baseline_manager.py save --domain ... --audit ...)"
         )
     if month_from and not MONTH_RE.match(month_from):
@@ -430,7 +426,7 @@ def build_delta_report(data_dir: Path, domain: str, month_from: str | None, mont
         )
 
     if not month_from and not month_to:
-        month_from, month_to = month_bounds(domain, months)
+        month_from, month_to = month_bounds(months)
     elif not month_to:
         # --from given without --to: compare against the latest stored month.
         month_to = months[-1]

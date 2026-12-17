@@ -29,7 +29,9 @@ discipline.
 ```
 skills/<name>/          one canonical workflow per capability:
                         thin SKILL.md → WORKFLOW.md → references/ → evals/
-scripts/                bundled Python CLIs, stdlib-only, one runner entry point
+scripts/                bundled Python CLIs, one runner entry point
+                        (stdlib-only; fetch_page.py additionally needs the
+                        parsing/charset libraries from requirements-dev.txt)
 plugins/opencode/       TypeScript tool-call guard plugin (harness-specific)
 extensions/<name>/      optional live-data connectors, user's own keys, documented
 templates/              report + schema templates
@@ -74,9 +76,13 @@ Honesty is not a disclaimer; it is enforced by CI:
 ### The single runner entry point
 
 Every bundled script is invoked through `python scripts/runner.py
-<script-name> [args...]` — stdlib-only, no downloads, path-restricted to
-`scripts/*.py`. No `curl | bash`, no install-time surprises; one documented
-invocation shape across every harness and every workflow.
+<script-name> [args...]` — no downloads, path-restricted to `scripts/*.py`.
+No `curl | bash`, no install-time surprises; one documented invocation shape
+across every harness and every workflow. The runner itself is stdlib-only;
+most bundled scripts are too. The one exception is `fetch_page.py`, which
+imports the parsing/charset libraries declared in `requirements-dev.txt`
+(HTML parsing and charset detection without stdlib equivalents); its
+installation is documented in `docs/INSTALLATION.md`.
 
 ## Consequences
 

@@ -98,6 +98,35 @@ def analyze_fixture(fixture_name: str) -> dict:
         server.stop()
 
 
+def test_synced_bot_list_covers_reference_exclusions():
+    """The AI_CRAWLERS list is synced from the canonical reference
+    (skills/ai-crawlers/references/crawlers.md): bots the reference
+    documents are present with the reference's capability class, and
+    bots the reference deliberately OMITS (undocumented, never guessed)
+    are absent."""
+    data = analyze_fixture("robots-basic.txt")
+    by_name = {b["bot"]: b for b in data["bots"]}
+
+    # Bots the reference documents are present, with the reference's class.
+    assert by_name["Google-Agent"]["capability"] == "user_triggered"
+    assert by_name["Google-GeminiNotebook"]["capability"] == "user_triggered"
+    assert by_name["Meta-WebIndexer"]["capability"] == "search_citability"
+    assert by_name["Meta-ExternalAgent"]["capability"] == "training"
+    assert by_name["Meta-ExternalFetcher"]["capability"] == "user_triggered"
+    assert by_name["FacebookExternalHit"]["capability"] == "user_triggered"
+    # GoogleOther is the reference's "research / internal products" bot —
+    # never tagged training (the review's mis-tag finding).
+    assert by_name["GoogleOther"]["capability"] != "training"
+
+    # Bots the reference OMITS as undocumented are never guessed here.
+    for omitted in ("Amazonbot", "FacebookBot", "Applebot",
+                    "Applebot-Extended", "Bytespider", "cohere-ai"):
+        assert omitted not in by_name, (
+            f"{omitted} is omitted by the canonical reference and must "
+            "not appear in the analyzer's bot list"
+        )
+
+
 def test_cli_basic_fixture_per_bot_statuses():
     data = analyze_fixture("robots-basic.txt")
 
@@ -130,8 +159,10 @@ def test_cli_basic_fixture_per_bot_statuses():
         "ClaudeBot", "Claude-SearchBot", "Claude-User",
         "PerplexityBot", "Perplexity-User",
         "Googlebot", "Google-Extended", "GoogleOther",
-        "Applebot", "Applebot-Extended",
-        "Amazonbot", "FacebookBot", "CCBot", "Bytespider", "cohere-ai",
+        "Google-Agent", "Google-GeminiNotebook",
+        "Meta-WebIndexer", "Meta-ExternalAgent",
+        "Meta-ExternalFetcher", "FacebookExternalHit",
+        "CCBot",
     }
 
     # Flags and top-level shape.

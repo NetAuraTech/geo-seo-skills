@@ -2,35 +2,40 @@
 
 ## Quick start
 
-No installation required for the runner itself. The runner and all bundled scripts use only Python stdlib.
+No installation required for the runner itself. The runner uses only Python stdlib. Most bundled scripts are stdlib-only too; `scripts/fetch_page.py` additionally requires the parsing/charset libraries from `requirements-dev.txt`.
 
 ```bash
 # Clone the repo
 git clone https://github.com/NetAuraTech/geo-seo-skills.git
 cd geo-seo-skills
 
-# Run a script through the runner
+# Run a script through the runner (stdlib-only)
 python scripts/runner.py hello.py
 python -m scripts.runner hello.py arg1 arg2
+
+# fetch_page.py requires the parsing dependencies (see "Optional isolated venv" below)
+python scripts/runner.py fetch_page.py https://example.com
 ```
 
 ## Optional isolated venv
 
-For isolated dependency installs (dev dependencies, future script dependencies), create an isolated virtual environment:
+For isolated dependency installs (dev dependencies, script dependencies like
+`fetch_page.py`'s parsing libraries), create an isolated virtual environment:
 
 ```bash
-python scripts/install.py
+python scripts/install.py --with-pip
+~/.geo-seo-skills/venv/bin/pip install -r requirements-dev.txt
 ```
 
 This creates:
 - `~/.geo-seo-skills/venv/` — isolated Python virtual environment
 - `~/.geo-seo-skills/manifest.json` — manifest of everything created, for clean uninstall
 
-**No system Python modification.** The venv is self-contained. The runner itself never requires the venv.
+**No system Python modification.** The venv is self-contained. The runner itself never requires the venv; only scripts that import the libraries in `requirements-dev.txt` (currently `fetch_page.py`: beautifulsoup4, lxml, charset-normalizer) need it.
 
 ### Install with pip
 
-To include pip in the venv (needed for installing dependencies like pytest):
+To include pip in the venv (needed for installing dependencies like pytest or the parsing libraries):
 
 ```bash
 python scripts/install.py --with-pip

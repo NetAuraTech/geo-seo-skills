@@ -2,7 +2,8 @@
 """
 fetch_page.py — Fetch and extract metadata from a web page.
 
-Usage: python fetch_page.py <url>
+Usage:
+    python scripts/runner.py fetch_page.py <url>
 
 Extracts: title, meta (name + property), canonical, headings H1-H6,
 internal/external links, images (src, alt, width, height, loading),
@@ -501,7 +502,7 @@ def validate_scheme(url):
 
 def main():
     if len(sys.argv) != 2:
-        print("Usage: python fetch_page.py <url>", file=sys.stderr)
+        print("Usage: python scripts/runner.py fetch_page.py <url>", file=sys.stderr)
         sys.exit(1)
 
     url = sys.argv[1]

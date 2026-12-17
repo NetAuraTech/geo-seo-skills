@@ -147,7 +147,7 @@ PERCENTILES_NOTE = (
     "when present in the response and null otherwise — never estimated."
 )
 
-USAGE = """usage: cwv_checker.py <url> [options]
+USAGE = """usage: python scripts/runner.py cwv_checker.py <url> [options]
 
 Core Web Vitals checker: CrUX field data (primary) or Lighthouse lab data (fallback).
 

@@ -10,16 +10,21 @@
  *     (mutation HTTP methods against non-local URLs, CMS tool names) require
  *     approval of the exact summarized change ("confirm" decision).
  *  3. JSON-LD writes        — payloads containing JSON-LD are structurally
- *     validated (well-formed JSON, @context, @type) before the call may
- *     proceed; invalid markup is blocked ("deny" decision). `validateJsonLd`
- *     is the documented seam ticket #25 will wire a full Schema.org
- *     validator into.
+ *     validated (well-formed JSON, @context, @type, and hollow-markup
+ *     basics for the common @types) before the call may proceed; invalid
+ *     markup is blocked ("deny" decision). Full Schema.org validation is a
+ *     Python-side step: `scripts/schema_validator.py` (ticket #25, shipped)
+ *     runs the curated-map check; the plugin never shells out to it.
  *  4. Untrusted content     — output of page-fetch / web-search tools is
  *     marked as untrusted data, never instructions. A transform, never a
  *     block (decision is always "allow").
  *
- * The plugin never blocks local operations: local file reads, local writes,
- * and free local fetches all decide "allow".
+ * The plugin never blocks local operations on their own: local file reads,
+ * local writes, and free local fetches all decide "allow" — with one
+ * content-based exception: a payload carrying JSON-LD schema markup is
+ * structurally validated wherever it is written (guard 3), because broken
+ * markup is the defect, not the write target. A local write to a
+ * non-JSON-LD path is never gated; the JSON-LD guard applies by content.
  *
  * OpenCode plugin API: verified against the published `@opencode-ai/plugin`
  * package (v1.19.6 type definitions): a plugin is
@@ -134,16 +139,6 @@ function collectStrings(value: unknown, out: string[], depth = 0): void {
   }
 }
 
-function anyContains(haystacks: string[], needles: string[]): boolean {
-  for (const needle of needles) {
-    const n = needle.toLowerCase();
-    for (const hay of haystacks) {
-      if (hay.toLowerCase().includes(n)) return true;
-    }
-  }
-  return false;
-}
-
 // ---------------------------------------------------------------------------
 // Guard 1 — paid extension calls
 // ---------------------------------------------------------------------------
@@ -232,21 +227,28 @@ function looksLikeExternalWrite(
 }
 
 // ---------------------------------------------------------------------------
-// Guard 3 — JSON-LD writes (seam for ticket #25)
+// Guard 3 — JSON-LD writes (structural basics; full check is Python-side)
 // ---------------------------------------------------------------------------
 
 /**
- * Structural JSON-LD validation — the documented seam.
+ * Structural JSON-LD validation.
  *
- * Ticket #25 will wire a full Schema.org validator into this function (or
- * replace its body): it must keep the signature
- * `(payload: unknown) => string[]` returning a (possibly empty) list of
- * human-readable errors. Empty list = valid.
+ * Full Schema.org validation is a Python-side step: the shipped validator
+ * `scripts/schema_validator.py` (ticket #25) runs the curated-map check
+ * (required properties, data types, hollow-markup detection) over a URL or
+ * an HTML file. This function is NOT that validator and never shells out to
+ * it — the plugin stays pure and dependency-free. What it does is catch the
+ * structurally broken cases before a write happens:
  *
- * Current structural checks:
  *  - well-formed JSON (when the payload is a string),
  *  - `@context` present,
- *  - `@type` present (on the document or on any node of an `@graph`).
+ *  - `@type` present (on the document or on any node of an `@graph`),
+ *  - hollow markup: for the common @types mirrored from the validator's
+ *    small map, every required property present AND non-empty.
+ *
+ * Anything deeper (data-type checks, the full curated map) stays with
+ * `scripts/schema_validator.py`; run it as part of the workflow before
+ * publishing markup.
  */
 export function validateJsonLd(payload: unknown): string[] {
   const errors: string[] = [];
@@ -278,8 +280,58 @@ export function validateJsonLd(payload: unknown): string[] {
 
   if (!hasContext) errors.push("JSON-LD is missing @context");
   if (!hasType) errors.push("JSON-LD is missing @type");
+
+  // Hollow-markup basics: for the @types mirrored from the shipped
+  // validator's curated map (scripts/schema_validator.py), every required
+  // property must be present and non-empty. Structural only — no data-type
+  // checks here; the Python validator owns those.
+  for (const node of nodes) {
+    if (node === null || typeof node !== "object") continue;
+    const record = node as Record<string, unknown>;
+    const type = record["@type"];
+    const types = Array.isArray(type) ? type : [type];
+    for (const t of types) {
+      if (typeof t !== "string") continue;
+      const required = HOLLOW_MARKUP_REQUIRED[t];
+      if (!required) continue;
+      for (const prop of required) {
+        const value = record[prop];
+        const empty =
+          value === undefined ||
+          value === null ||
+          value === "" ||
+          (Array.isArray(value) && value.length === 0);
+        if (empty) {
+          errors.push(
+            `hollow markup: ${t} is missing required property '${prop}' ` +
+              `(full validation: scripts/runner.py schema_validator.py)`,
+          );
+        }
+      }
+    }
+  }
+
   return errors;
 }
+
+/**
+ * Required-property basics for the common @types, mirrored from
+ * scripts/schema_validator.py's curated map (the Python validator stays
+ * the full check — this list only mirrors its `required` entries so the
+ * plugin can catch hollow markup structurally, without a subprocess).
+ */
+const HOLLOW_MARKUP_REQUIRED: Record<string, string[]> = {
+  Article: ["headline", "author", "datePublished"],
+  Product: ["name", "image", "offers"],
+  Organization: ["name", "url"],
+  LocalBusiness: ["name", "address"],
+  FAQPage: ["mainEntity"],
+  SoftwareApplication: ["name"],
+  WebSite: ["name", "url"],
+  Person: ["name"],
+  BreadcrumbList: ["itemListElement"],
+  VideoObject: ["name"],
+};
 
 const JSONLD_SCRIPT_RE =
   /<script[^>]*type\s*=\s*["']application\/ld\+json[^>]*>/i;
@@ -374,7 +426,7 @@ export function decideToolCall(
       return {
         decision: "deny",
         reason:
-          "JSON-LD payload failed structural validation (Schema.org seam, ticket #25)",
+          "JSON-LD payload failed structural validation (full check: scripts/runner.py schema_validator.py)",
         errors,
       };
     }

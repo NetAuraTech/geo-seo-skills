@@ -53,7 +53,7 @@ ticket.
 | "Why isn't my site indexed", "crawlability/indexation problems", "Core Web Vitals", "redirect chains", "SSR vs SPA", "hreflang", "sitemap problems" | `skills/seo-technical/SKILL.md` | implemented |
 | "Is my content trustworthy", "E-E-A-T review", "author credentials", "thin content", "is my content fresh enough" | `skills/seo-content/SKILL.md` | implemented |
 | "Add schema markup", "validate my JSON-LD", "generate Product/Article/FAQ structured data" | `skills/schema-markup/SKILL.md` | implemented |
-| "Write me a report", "client-ready audit report", "PDF report", "month-over-month delta" | `skills/report/SKILL.md` | planned — tickets #12 (template, merged), #23 (PDF/HTML, merged), #24 (baselines/delta: `scripts/baseline_manager.py`, merged); the skill entry point is the remaining piece |
+| "Write me a report", "client-ready audit report", "PDF report", "month-over-month delta" | `skills/report/SKILL.md` | implemented |
 | "Keyword research", "cluster my keywords", "search intent analysis", "what should I write about" (supplied data first: Search Console export, keyword list) | `skills/keyword-research/SKILL.md` | implemented |
 | "Analyze my backlinks", "internal link audit", "orphan pages", "anchor text analysis" | `skills/backlinks/SKILL.md` | implemented |
 
@@ -67,8 +67,10 @@ Notes:
   (`skills/capability-check/SKILL.md`): run it before any skill promises a
   live-data capability.
 - `report` renders through `templates/report/report.md` via
-  `scripts/render_report.py`; the template and renderer are merged even though
-  the skill entry point is not yet.
+  `scripts/render_report.py`, exports HTML/PDF via
+  `scripts/report_generator.py`, and compares stored months via
+  `scripts/baseline_manager.py` (the skill entry point routes to these —
+  it does not re-implement them).
 - Never promise live-data capabilities (SERP volumes, backlink indexes, AI
   visibility measurements) before verifying a connector is actually configured
   with the user's own keys (extensions contract, ticket #33). Without one, the

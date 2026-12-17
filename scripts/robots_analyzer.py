@@ -22,10 +22,15 @@ import urllib.request
 FETCH_TIMEOUT = 15
 
 # AI crawlers to report on, grouped by the capability each one governs.
-# The canonical source is the crawler reference built in ticket #6
-# (skills/ai-crawlers/references/crawlers.md); this constant is a
-# hardcode-with-sync-note and MUST be re-synced from that reference when
-# it lands. Capabilities: search_citability / training / user_triggered.
+# Synced from the canonical crawler reference
+# (skills/ai-crawlers/references/crawlers.md, ticket #6): the reference
+# wins — this list mirrors its bot entries and capability classes exactly,
+# including the bots it deliberately OMITS as undocumented (Amazonbot,
+# Applebot, Applebot-Extended, Bytespider, cohere-ai, FacebookBot are NOT
+# here: a bot the reference omits is never guessed here) and the documented
+# Meta bots it lists (Meta-WebIndexer, Meta-ExternalAgent,
+# Meta-ExternalFetcher, FacebookExternalHit). Capabilities:
+# search_citability / training / user_triggered.
 AI_CRAWLERS: list[tuple[str, str]] = [
     ("GPTBot", "training"),
     ("OAI-SearchBot", "search_citability"),
@@ -37,14 +42,14 @@ AI_CRAWLERS: list[tuple[str, str]] = [
     ("Perplexity-User", "user_triggered"),
     ("Googlebot", "search_citability"),
     ("Google-Extended", "training"),
-    ("GoogleOther", "training"),
-    ("Applebot", "search_citability"),
-    ("Applebot-Extended", "training"),
-    ("Amazonbot", "training"),
-    ("FacebookBot", "search_citability"),
+    ("GoogleOther", "research/internal-products"),
+    ("Google-Agent", "user_triggered"),
+    ("Google-GeminiNotebook", "user_triggered"),
+    ("Meta-WebIndexer", "search_citability"),
+    ("Meta-ExternalAgent", "training"),
+    ("Meta-ExternalFetcher", "user_triggered"),
+    ("FacebookExternalHit", "user_triggered"),
     ("CCBot", "training"),
-    ("Bytespider", "training"),
-    ("cohere-ai", "training"),
 ]
 
 CLOUDFLARE_MANAGED_MARKER = re.compile(
@@ -432,7 +437,7 @@ def _content_signal_lines(body: str) -> "str | None":
 
 def main(argv: "list[str]") -> int:
     if len(argv) != 1:
-        sys.stderr.write("usage: robots_analyzer.py <url>\n")
+        sys.stderr.write("usage: python scripts/runner.py robots_analyzer.py <url>\n")
         return 2
     try:
         result = analyze(argv[0])
