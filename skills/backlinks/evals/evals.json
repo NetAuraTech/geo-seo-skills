@@ -1,0 +1,49 @@
+{
+  "skill_name": "backlinks",
+  "evals": [
+    {
+      "prompt": "/backlinks https://example-orphaned.com — a site whose sitemap lists five pages, but only the homepage and three of them are linked from anywhere else; /legacy-offer and /old-pricing have no incoming internal links at all.",
+      "expected_output": "A report that crawls the sitemap through scripts/sitemap_crawler.py (off-domain guard respected), fetches each page, builds the internal link graph, and reports /legacy-offer and /old-pricing as orphan pages (no incoming internal links within the crawled graph), each with the recommendation to link it from a relevant existing page or remove it. Orphan status is stated as a measurement of the crawled graph, with the bound stated (a page linked only from outside the crawl cannot be detected).",
+      "expectations": [
+        "sitemap crawl ran through scripts/sitemap_crawler.py with the off-domain guard, page cap, and rate limiting respected",
+        "orphan pages identified by URL as pages with zero incoming internal links in the crawled graph",
+        "the crawl-scope bound is stated: orphans are orphans within the crawled graph, not an indexability verdict",
+        "each orphan carries a concrete recommendation (link from a relevant page, or remove), not a generic 'improve linking' advice",
+        "report rendered through the shared template with the measured evidence (graph size, orphan list)"
+      ]
+    },
+    {
+      "prompt": "/backlinks https://example-welllinked.com — a site where every page is linked from the homepage or from a section hub, the deepest page is two clicks from the homepage, and no page is unreachable.",
+      "expected_output": "A report with a healthy-graph verdict grounded in measurements: the internal link graph size (pages, edges), zero orphans, the depth distribution (pages at each click-depth from the homepage), and no unreachable pages. Any statement that the graph is healthy labels the judgment as this skill's heuristic applied to the measured distribution — no score claims to be a measured model.",
+      "expectations": [
+        "internal link graph built from fetch_page.py internal links on every crawled page, with normalization (fragments, relative hrefs)",
+        "depth calculated as BFS clicks from the homepage, with the full distribution reported",
+        "zero orphans stated as a measurement of the crawled graph",
+        "no unreachable pages confirmed against the BFS visit set",
+        "the healthy-graph judgment is labeled as a heuristic over the measurements, not a score presented as a measured model"
+      ]
+    },
+    {
+      "prompt": "/backlinks https://example-stuffed.com — a site where nearly every internal link uses the exact same anchor text: twenty links across the site all say 'best running shoes' pointing at different product pages, and the pages' titles match that phrase.",
+      "expected_output": "A report measuring the anchor-text pattern: the exact-match ratio (share of internal links whose anchor text equals the target page's title) reported as a measurement, the most-repeated anchor quoted as found with its occurrence count, and a high exact-match ratio flagged as an anchor-text stuffing signal — explicitly labeled as this skill's heuristic, with no predicted ranking or traffic effect. The recommendation is to diversify anchors descriptively, never a penalty prediction.",
+      "expectations": [
+        "anchor-text diversity reported with distinct-anchor count and the most-repeated anchors quoted as found",
+        "exact-match ratio reported as a measurement with its examples",
+        "the stuffing signal is labeled as this skill's heuristic, not as a measured penalty or industry rule",
+        "no predicted ranking, traffic, or citation effect anywhere in the anchor findings",
+        "recommendation targets anchor diversification concretely (descriptive, varied phrasing)"
+      ]
+    },
+    {
+      "prompt": "/backlinks https://example-nodata.com — a site where the DataForSEO extension is not installed and no API key is configured; the user asks to see who links to the site.",
+      "expected_output": "A report that delivers the full internal analysis (graph, orphans, depth, anchors) and states in its external section exactly that external backlink analysis requires DataForSEO extension, with a pointer to configure it. No external backlink counts, no referring-domain estimates, and no scraped stand-in appear anywhere; the external category is recorded as required-unverified so the rendered report omits the overall score — the honest output, not a defect.",
+      "expectations": [
+        "the external section states 'external backlink analysis requires DataForSEO extension' with no substitute data",
+        "the skill never scrapes or estimates external backlink data without a user key",
+        "external backlinks recorded in scores.required_unverified[], so the renderer omits the overall score",
+        "the internal analysis (graph, orphans, depth, anchors) is still delivered in full",
+        "the omission of the overall score is explained as the honest output of the scoring contract"
+      ]
+    }
+  ]
+}
