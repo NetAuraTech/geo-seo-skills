@@ -8,6 +8,21 @@ Evidence-based audits, AI-crawler analysis, citability scoring, schema generatio
 
 🚧 Work in progress. The skill set is being built; see [docs/PLAN.md](docs/PLAN.md) and the [spec](https://github.com/NetAuraTech/geo-seo-skills/issues/1).
 
+## Harness support
+
+Honest labels — a harness is labeled `tested` only after a verification run
+(documented under `docs/harnesses/`); we never claim "supported" without one.
+
+| Harness | Label | What that means |
+|---|---|---|
+| **OpenCode** | `tested` | Primary target. Skills run through OpenCode's native skill mechanism (`skills/<name>/SKILL.md`, Agent Skills format); the tool-call guard plugin (`plugins/opencode/`) is exercised by its test suite. |
+| **Pi** | `tested` (discovery + loading) | Pi implements the same Agent Skills spec and loads `AGENTS.md` natively. Verified 2026-12-17 with `@earendil-works/pi-coding-agent` 0.74.2: skill discovery from `.pi/skills/` and AGENTS.md context loading run with Pi's own code, zero diagnostics. An end-to-end model-driven skill invocation was **not** run (no API key in the verification environment). Details: [docs/harnesses/pi.md](docs/harnesses/pi.md). |
+| **DeepSeek Harness (dsh)** | `theoretical` | dsh's skill subsystem is Agent-Skills-compatible (`.agents/skills/` drop-in) and it loads `AGENTS.md` by default, but no end-to-end run was possible (developer preview, no API key). Format compatibility was validated against dsh `0.3.0-rc.3`'s own shipped code (discovery roots, name rules, frontmatter parsing, default profile composition). Details: [docs/harnesses/deepseek.md](docs/harnesses/deepseek.md). |
+| **Claude Code** | out of scope | Explicitly excluded by the [spec](https://github.com/NetAuraTech/geo-seo-skills/issues/1). No `.claude-plugin` manifest ships. |
+
+Portable fallback for any harness: the `AGENTS.md` intent→skill router at the
+repo root + the bundled Python scripts through `scripts/runner.py`.
+
 ## Python scripts
 
 Bundled Python scripts are invoked through a single runner (stdlib-only, no downloads):
