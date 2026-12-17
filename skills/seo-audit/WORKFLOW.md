@@ -121,12 +121,12 @@ identical):
 
 | Specialist | Status on this branch | What it runs / returns |
 | --- | --- | --- |
-| **ai-crawlers** | **inline procedure** — full skill pending #10 | `robots_analyzer.py` output mapped through the claim→bot table ([skills/ai-crawlers/references/crawlers.md](../ai-crawlers/references/crawlers.md)): per-bot status, Cloudflare-managed flag, Content-Signal, training opt-out vs search-block distinction. Returns per-bot findings + statuses; no "AI visibility rate". |
-| **seo-page** | **inline procedure** — full skill pending #21 | `fetch_page.py` on the homepage + top sitemap pages: title/meta description/canonical sanity, heading hierarchy, intent signals, thin-content flag. Returns per-page findings. |
-| **geo-optimizer** | skill #17 closed; `skills/geo-optimizer/` not yet on this branch — **inline procedure** until its skill lands | `citability_scorer.py <url>` on representative pages: per-passage readiness scores (labeled heuristic, never a citation probability), veto-item checks (contradictions, title-content mismatch, no author, unintended search-crawler block, YMYL without disclaimer). Returns per-passage scores + veto list. |
-| **seo-content** | skill shipped: [skills/seo-content/](../seo-content/WORKFLOW.md) (#29) | Follow its WORKFLOW: E-E-A-T signals reported factually (no trust score), thin content, honest freshness (anti-date-gaming rule), topic coverage. Returns checklist findings with `score` omitted for checklist-only areas. |
-| **seo-technical** | **inline procedure** — full skill pending #28 | robots/sitemap findings from steps 1–2; `fetch_page.py` redirect chains, canonical, SSR/SPA detection; `cwv_checker.py <url>` when a CrUX key or local Lighthouse is available — otherwise CWV is `unverified`, never zero. Returns crawlability/indexability findings + statuses. |
-| **schema-markup** | **inline procedure** — full skill pending #26 | `fetch_page.py` JSON-LD (@graph-flattened): type inventory, required-field presence per type, markup-vs-visible-content consistency (markup claiming what the page does not show is an integrity finding). Type-appropriate expectations follow the detected site type (Product for e-commerce, LocalBusiness for local, Article for publisher). Returns schema findings. |
+| **ai-crawlers** | skill shipped: [skills/ai-crawlers/](../ai-crawlers/WORKFLOW.md) | Follow its WORKFLOW: `robots_analyzer.py` output mapped through the claim→bot table ([skills/ai-crawlers/references/crawlers.md](../ai-crawlers/references/crawlers.md)): per-bot status, Cloudflare-managed flag, Content-Signal, training opt-out vs search-block distinction. Returns per-bot findings + statuses; no "AI visibility rate". |
+| **seo-page** | skill shipped: [skills/seo-page/](../seo-page/WORKFLOW.md) | `fetch_page.py` on the homepage + top sitemap pages: title/meta description/canonical sanity, heading hierarchy, intent signals, thin-content flag. Returns per-page findings. |
+| **geo-optimizer** | skill shipped: [skills/geo-optimizer/](../geo-optimizer/WORKFLOW.md) (audit mode) | `citability_scorer.py <url>` on representative pages: per-passage readiness scores (labeled heuristic, never a citation probability), veto-item checks (contradictions, title-content mismatch, no author, unintended search-crawler block, YMYL without disclaimer). Returns per-passage scores + veto list. |
+| **seo-content** | skill shipped: [skills/seo-content/](../seo-content/WORKFLOW.md) | Follow its WORKFLOW: E-E-A-T signals reported factually (no trust score), thin content, honest freshness (anti-date-gaming rule), topic coverage. Returns checklist findings with `score` omitted for checklist-only areas. |
+| **seo-technical** | skill shipped: [skills/seo-technical/](../seo-technical/WORKFLOW.md) | robots/sitemap findings from steps 1–2; `fetch_page.py` redirect chains, canonical, SSR/SPA detection; `cwv_checker.py <url>` when a CrUX key or local Lighthouse is available — otherwise CWV is `unverified`, never zero. Returns crawlability/indexability findings + statuses. |
+| **schema-markup** | skill shipped: [skills/schema-markup/](../schema-markup/WORKFLOW.md) | `fetch_page.py` JSON-LD (@graph-flattened): type inventory, required-field presence per type, markup-vs-visible-content consistency (markup claiming what the page does not show is an integrity finding). Type-appropriate expectations follow the detected site type (Product for e-commerce, LocalBusiness for local, Article for publisher). Returns schema findings. |
 
 Dispatch rules:
 
@@ -136,9 +136,12 @@ Dispatch rules:
 - A specialist that cannot run (script missing, site unreachable, tool
   unavailable) returns `unverified` statuses with the reason — it never
   returns zeros, estimates, or silence.
-- Label every inline procedure honestly in the report ("inline procedure
-  — full skill pending #XX"). Never imply a skill that does not exist on
-  the branch.
+- Every specialist row above points at its skill's WORKFLOW.md on this
+  branch. When a specialist's workflow is **not** present on the branch
+  being audited (a partial checkout, an older snapshot), run it as an
+  **inline procedure** and label it honestly in the report ("inline
+  procedure — skill workflow not on this branch"). Never imply a skill
+  whose workflow file does not exist.
 
 ## Step 4 — Synthesize: prioritized plan as a dependency graph
 

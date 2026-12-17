@@ -46,22 +46,26 @@ ticket.
 
 | Intent (if the user asks…) | Skill | Status |
 |---|---|---|
-| "Audit my whole site", "full SEO audit", "what should I fix first", baseline or drift check | `skills/seo-audit/SKILL.md` | planned — ticket #22 |
-| "Analyze this page", "deep-dive this URL", on-page/intent/content review of one landing page | `skills/seo-page/SKILL.md` | planned — ticket #21 |
-| "Is my site visible in AI search", "optimize for ChatGPT/Perplexity/AI Overviews", GEO audit / optimize / strategy / measure | `skills/geo-optimizer/SKILL.md` | planned — tickets #11 (audit), #18 (optimize), #19 (measure + strategy) |
+| "Audit my whole site", "full SEO audit", "what should I fix first", baseline or drift check | `skills/seo-audit/SKILL.md` | implemented |
+| "Analyze this page", "deep-dive this URL", on-page/intent/content review of one landing page | `skills/seo-page/SKILL.md` | implemented |
+| "Is my site visible in AI search", "optimize for ChatGPT/Perplexity/AI Overviews", GEO audit / optimize / strategy / measure | `skills/geo-optimizer/SKILL.md` | implemented (audit / optimize / strategy / measure — all four modes) |
 | "Which AI bots can read my site", "check robots.txt for AI crawlers", "training opt-out", "Cloudflare blocking AI bots", "can GPTBot/ClaudeBot/OAI-SearchBot crawl me" | `skills/ai-crawlers/SKILL.md` | implemented |
-| "Why isn't my site indexed", "crawlability/indexation problems", "Core Web Vitals", "redirect chains", "SSR vs SPA", "hreflang", "sitemap problems" | `skills/seo-technical/SKILL.md` | planned — ticket #28 |
+| "Why isn't my site indexed", "crawlability/indexation problems", "Core Web Vitals", "redirect chains", "SSR vs SPA", "hreflang", "sitemap problems" | `skills/seo-technical/SKILL.md` | implemented |
 | "Is my content trustworthy", "E-E-A-T review", "author credentials", "thin content", "is my content fresh enough" | `skills/seo-content/SKILL.md` | implemented |
-| "Add schema markup", "validate my JSON-LD", "generate Product/Article/FAQ structured data" | `skills/schema-markup/SKILL.md` | planned — ticket #26 |
-| "Write me a report", "client-ready audit report", "PDF report", "month-over-month delta" | `skills/report/SKILL.md` | planned — tickets #12 (template, merged), #23 (PDF/HTML), #24 (baselines/delta: `scripts/baseline_manager.py`, merged) |
-| "Keyword research", "cluster my keywords", "search intent analysis", "what should I write about" (supplied data first: Search Console export, keyword list) | `skills/keyword-research/SKILL.md` | planned — ticket #30 |
-| "Analyze my backlinks", "internal link audit", "orphan pages", "anchor text analysis" | `skills/backlinks/SKILL.md` | planned — ticket #31 |
+| "Add schema markup", "validate my JSON-LD", "generate Product/Article/FAQ structured data" | `skills/schema-markup/SKILL.md` | implemented |
+| "Write me a report", "client-ready audit report", "PDF report", "month-over-month delta" | `skills/report/SKILL.md` | planned — tickets #12 (template, merged), #23 (PDF/HTML, merged), #24 (baselines/delta: `scripts/baseline_manager.py`, merged); the skill entry point is the remaining piece |
+| "Keyword research", "cluster my keywords", "search intent analysis", "what should I write about" (supplied data first: Search Console export, keyword list) | `skills/keyword-research/SKILL.md` | implemented |
+| "Analyze my backlinks", "internal link audit", "orphan pages", "anchor text analysis" | `skills/backlinks/SKILL.md` | implemented |
 
 Notes:
 
 - `geo-optimizer` is a four-job skill (audit / optimize / strategy / measure);
-  its jobs land in separate tickets — route to it only once the job the user
-  asks for exists.
+  each job has its own workflow file (`WORKFLOW.md`, `WORKFLOW-optimize.md`,
+  `WORKFLOW-strategy.md`, `WORKFLOW-measure.md`) — route to the file for the
+  job the user asks for.
+- `capability-check` is the extensions-contract gate skill
+  (`skills/capability-check/SKILL.md`): run it before any skill promises a
+  live-data capability.
 - `report` renders through `templates/report/report.md` via
   `scripts/render_report.py`; the template and renderer are merged even though
   the skill entry point is not yet.
