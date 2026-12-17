@@ -1,0 +1,11 @@
+# begin cloudflare managed content
+User-agent: *
+Disallow:
+
+# The block above is generated and managed by Cloudflare.
+# Site owners may not be able to edit it directly.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
