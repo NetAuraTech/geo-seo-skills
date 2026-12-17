@@ -39,9 +39,8 @@ mechanical enforcement of the "no unsourced statistics" rule from the spec.
 ## Guards plugin (OpenCode TypeScript)
 
 `plugins/opencode` has its own `package.json` and test suite, run under
-Node 22's type-stripping (no build step). The workflow runs this job only
-when `plugins/opencode/package.json` exists, so branches without the
-plugin still pass CI.
+Node 22's type-stripping (no build step). The workflow runs this job
+unconditionally — the plugin lives on the integration branch.
 
 ```bash
 cd plugins/opencode
@@ -62,4 +61,5 @@ Issue #39 adds the badge to the README. Ready-to-paste markdown:
 
 Green CI is required before merge. On GitHub, enable branch protection on
 the integration branch (Settings → Branches → protect `integration/*`) and
-require the **test (pytest + stats lint)** status check before merging.
+require the **test (pytest + stats lint)** and **plugin (OpenCode guards,
+Node 22)** status checks before merging.
