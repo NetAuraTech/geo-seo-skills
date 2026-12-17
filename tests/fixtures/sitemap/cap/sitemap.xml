@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>http://127.0.0.1:{port}/page-01</loc>
+  </url>
+  <url>
+    <loc>http://127.0.0.1:{port}/page-02</loc>
+  </url>
+  <url>
+    <loc>http://127.0.0.1:{port}/page-03</loc>
+  </url>
+  <url>
+    <loc>http://127.0.0.1:{port}/page-04</loc>
+  </url>
+  <url>
+    <loc>http://127.0.0.1:{port}/page-05</loc>
+  </url>
+  <url>
+    <loc>http://127.0.0.1:{port}/page-06</loc>
+  </url>
+  <url>
+    <loc>http://127.0.0.1:{port}/page-07</loc>
+  </url>
+  <url>
+    <loc>http://127.0.0.1:{port}/page-08</loc>
+  </url>
+  <url>
+    <loc>http://127.0.0.1:{port}/page-09</loc>
+  </url>
+  <url>
+    <loc>http://127.0.0.1:{port}/page-10</loc>
+  </url>
+</urlset>
