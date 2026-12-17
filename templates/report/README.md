@@ -12,6 +12,10 @@ template turns it into the final Markdown deliverable.
 | --- | --- |
 | `report.md` | The template. Plain Markdown with `{{PLACEHOLDER}}` markers; no logic. |
 | `../../scripts/render_report.py` | The renderer (Python stdlib only). Fills the template from an audit JSON and prints (or writes) the report. |
+| `report.css` | The stylesheet for the generated HTML/PDF report, inlined by `../../scripts/report_generator.py` (colors, score bands, callouts, page breaks, print rules). |
+| `cover.html` | The cover page markup (navy gradient, metadata, score badge) used by the report generator. |
+| `footer.html` | The report footer (honesty-contract label) used by the report generator. |
+| `../../scripts/report_generator.py` | The PDF + HTML generator (Python stdlib only; pandoc + headless Chrome when available). Turns the rendered Markdown into a styled HTML report and a PDF. |
 
 ## Rendering
 
@@ -28,6 +32,32 @@ python scripts/runner.py render_report.py <audit.json> --output report.md
 Golden tests for the seam live in `tests/test_report_template.py` with
 fixtures in `tests/fixtures/` and the committed snapshot in
 `tests/golden/report_sample.md`.
+
+## HTML + PDF generation (report_generator.py)
+
+The Markdown report is the input of a second seam: `report_generator.py`
+turns it into a styled HTML document (always, stdlib only) and a PDF (when
+pandoc + headless Chrome are available — graceful fallback otherwise):
+
+```bash
+python scripts/runner.py report_generator.py <report.md> [--out-dir DIR] [--no-pdf]
+```
+
+- **Cover page** — navy gradient, title, site, date, score badge (or a
+  neutral "Score omitted" badge when the overall score was omitted — the
+  honesty contract, never estimated).
+- **Color-coded scores** — green (≥ 90), blue (75–89), amber (60–74),
+  orange (40–59), red (< 40). Bands are presentation only; a score stays a
+  labeled heuristic whatever its color.
+- **Callout blocks** — every critical/high finding becomes a bordered,
+  severity-labeled callout.
+- **Page breaks** — every H2 section starts a new page.
+- **Editable templates** — `report.css`, `cover.html`, `footer.html` in this
+  directory; edit them and re-run, no code change needed.
+
+The PDF test in `tests/test_report_generator.py` is skipped unless pandoc and
+a Chrome/Chromium binary are present; see `docs/INSTALLATION.md` for how to
+install them.
 
 ## Template placeholders
 

@@ -1,0 +1,276 @@
+/* report.css — editable styles for the generated HTML/PDF report.
+ *
+ * Inlined into the <style> block of the generated document by
+ * scripts/report_generator.py, so the HTML file is fully self-contained
+ * (works offline, and headless Chrome prints it as-is to PDF).
+ *
+ * Color bands for scores (presentation only — a score stays a labeled
+ * heuristic whatever its color):
+ *   green  >= 90    blue  75-89    amber 60-74    orange 40-59    red < 40
+ */
+
+:root {
+  --navy-1: #0b1f3a;
+  --navy-2: #16345c;
+  --navy-3: #1f4a80;
+  --ink: #1c2733;
+  --muted: #5b6b7c;
+  --line: #d8e0e8;
+  --paper: #ffffff;
+  --band-green: #1e7d3c;
+  --band-blue: #1f5fa8;
+  --band-amber: #b7791f;
+  --band-orange: #c05621;
+  --band-red: #b02418;
+  --callout-critical: #b02418;
+  --callout-high: #c05621;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.55;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cover page: navy gradient, metadata, score badge                    */
+/* ------------------------------------------------------------------ */
+
+.cover {
+  min-height: 60vh;
+  padding: 4rem 3.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5rem;
+  color: #f4f7fb;
+  background: linear-gradient(135deg, var(--navy-1) 0%, var(--navy-2) 55%, var(--navy-3) 100%);
+  break-after: page;
+  page-break-after: always;
+}
+
+.cover-brand {
+  font-size: 0.85rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: #9fb6d4;
+}
+
+.cover-title {
+  margin: 0;
+  font-size: 2.6rem;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.cover-meta {
+  display: flex;
+  gap: 3rem;
+  flex-wrap: wrap;
+  font-size: 1.05rem;
+}
+
+.cover-label {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #9fb6d4;
+  margin-bottom: 0.2rem;
+}
+
+/* Score badge on the cover — colored by band, or neutral when omitted. */
+
+.score-badge {
+  align-self: flex-start;
+  padding: 1.2rem 2.2rem;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  min-width: 12rem;
+}
+
+.score-value {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.score-note {
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: #c8d6e8;
+}
+
+.score-badge-green  .score-value { color: #7ce39b; }
+.score-badge-blue   .score-value { color: #8fc1f5; }
+.score-badge-amber  .score-value { color: #f2c14e; }
+.score-badge-orange .score-value { color: #f0955a; }
+.score-badge-red    .score-value { color: #f28b80; }
+
+.score-badge-omitted {
+  border-style: dashed;
+}
+
+.score-badge-omitted .score-value {
+  font-size: 1.3rem;
+  color: #c8d6e8;
+}
+
+/* ------------------------------------------------------------------ */
+/* Report body                                                         */
+/* ------------------------------------------------------------------ */
+
+.report {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 2.5rem 3rem 4rem;
+}
+
+.preamble {
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.report-section {
+  break-inside: avoid-page;
+  page-break-inside: avoid;
+  /* One page break per section: every H2 section starts a new page. */
+  break-before: page;
+  page-break-before: always;
+  padding-top: 0.5rem;
+}
+
+.section-title {
+  font-size: 1.5rem;
+  margin: 0 0 1rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--navy-2);
+  color: var(--navy-1);
+}
+
+.report h3 {
+  font-size: 1.15rem;
+  margin: 1.4rem 0 0.6rem;
+  color: var(--navy-2);
+}
+
+.report h4 {
+  font-size: 1rem;
+  margin: 1.2rem 0 0.4rem;
+}
+
+.report p { margin: 0.6rem 0; }
+
+.report table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0;
+  font-size: 0.95rem;
+}
+
+.report th, .report td {
+  border: 1px solid var(--line);
+  padding: 0.45rem 0.7rem;
+  text-align: left;
+}
+
+.report th {
+  background: #eef3f9;
+  color: var(--navy-1);
+}
+
+.report tr:nth-child(even) td { background: #f8fafc; }
+
+.report hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 2rem 0;
+}
+
+.report code {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.9em;
+  background: #f0f3f7;
+  padding: 0.1em 0.35em;
+  border-radius: 0.25em;
+}
+
+.report a { color: var(--band-blue); }
+
+/* ------------------------------------------------------------------ */
+/* Callouts for critical / high findings                               */
+/* ------------------------------------------------------------------ */
+
+.callout {
+  border-left: 6px solid var(--muted);
+  border-radius: 0 0.5rem 0.5rem 0;
+  padding: 1rem 1.4rem;
+  margin: 1rem 0 1.6rem;
+}
+
+.callout .section-title { border-bottom: none; padding-bottom: 0; }
+
+.callout-critical {
+  border-left-color: var(--callout-critical);
+  background: #fdf1f0;
+}
+
+.callout-critical .section-title { color: var(--callout-critical); }
+
+.callout-high {
+  border-left-color: var(--callout-high);
+  background: #fdf4ec;
+}
+
+.callout-high .section-title { color: var(--callout-high); }
+
+.severity-medium .section-title { color: var(--band-amber); }
+.severity-low .section-title { color: var(--band-green); }
+
+/* ------------------------------------------------------------------ */
+/* Footer                                                              */
+/* ------------------------------------------------------------------ */
+
+.report-footer {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1.5rem 3rem 3rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.report-footer p { margin: 0.3rem 0; }
+
+/* Callout severity label (rendered above the section title). */
+
+.callout-label {
+  margin: 0 0 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.callout-label-critical { color: var(--callout-critical); }
+.callout-label-high { color: var(--callout-high); }
+
+/* ------------------------------------------------------------------ */
+/* Print rules (headless Chrome --print-to-pdf)                        */
+/* ------------------------------------------------------------------ */
+
+@page {
+  margin: 18mm 16mm;
+}
+
+@media print {
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cover { min-height: 240mm; }
+}

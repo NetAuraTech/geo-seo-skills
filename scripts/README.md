@@ -12,7 +12,8 @@ The runner is stdlib-only and never downloads anything. See `docs/INSTALLATION.m
 
 - **hello.py** — smoke test / example
 - **citability_scorer.py** — heuristic passage scoring for citability analysis
-- **render_report.py** — render a JSON audit report into HTML
+- **render_report.py** — render a JSON audit report into Markdown
+- **report_generator.py** — generate a styled HTML + PDF report from a Markdown report
 - **cwv_checker.py** — Core Web Vitals checker with CrUX field data and Lighthouse fallback
 
 ## Core Web Vitals checker (`cwv_checker.py`)
@@ -203,3 +204,76 @@ This script follows the repo's honesty contract (see spec issue #1):
 - **Unverified values are marked unverified.** For example, FID's poor threshold is not published by web.dev, so it is marked `"unverified"` in the output rather than guessed.
 
 For more details, see the module docstring at the top of `scripts/cwv_checker.py`.
+
+## Report generator (`report_generator.py`)
+
+Generates a client-ready **HTML** report (always) and a **PDF** report (when pandoc and headless Chrome are available) from the Markdown report produced by `render_report.py`.
+
+### Usage
+
+```bash
+python scripts/runner.py report_generator.py <report.md> [--out-dir DIR] [--no-pdf] [--title TEXT]
+```
+
+**Options:**
+
+- `<report.md>` — the Markdown report (output of `render_report.py`)
+- `--out-dir DIR` — output directory (default: the report's own directory)
+- `--no-pdf` — skip PDF generation even when the tools are available
+- `--title TEXT` — override the report title (default: extracted from the H1)
+
+**Output:** `<report-stem>.html` (always) and `<report-stem>.pdf` (when pandoc + headless Chrome are available).
+
+### What it generates
+
+- **Cover page** — navy gradient, report title, site, audit date, and a score badge (color-coded by band, or a neutral "Score omitted" badge when the overall score was omitted).
+- **Color-coded scores** — green (≥ 90), blue (75–89), amber (60–74), orange (40–59), red (< 40). The bands are presentation only: a score stays a labeled heuristic whatever its color.
+- **Callout blocks** — every critical and high finding is rendered as a bordered, severity-labeled callout.
+- **Page breaks** — every report section (H2) starts a new page in the PDF.
+- **Inline CSS** — the stylesheet is embedded in the HTML file, so it is fully self-contained (works offline; headless Chrome prints it as-is).
+
+### PDF pipeline and graceful fallback
+
+The PDF is generated with **pandoc** (Markdown → HTML) then **headless Chrome** (`--print-to-pdf`). There is **no hard external dependency**: when pandoc or Chrome is absent, the generator emits only the styled HTML and prints a clear message:
+
+```
+PDF generation requires pandoc + Chrome — styled HTML only.
+```
+
+The HTML path runs on the Python standard library alone.
+
+### Installing pandoc + Chrome (optional, for PDF)
+
+```bash
+# Debian/Ubuntu
+sudo apt install pandoc chromium-browser
+
+# Fedora
+sudo dnf install pandoc chromium
+
+# macOS (Homebrew)
+brew install pandoc chromium
+```
+
+Google Chrome works too — the generator probes for `google-chrome`, `google-chrome-stable`, `chromium`, `chromium-browser`, and `chrome` in that order. Verify with `pandoc --version` and `chromium --version` (or `google-chrome --version`).
+
+### Templates (editable)
+
+The CSS/HTML templates live in `templates/report/` and are plain editable files:
+
+| File | Role |
+| --- | --- |
+| `report.css` | The stylesheet, inlined into every generated document (colors, bands, callouts, page breaks, print rules). |
+| `cover.html` | The cover page markup (navy gradient, metadata, score badge). |
+| `footer.html` | The report footer (honesty-contract label). |
+
+Edit them and re-run the generator — no code change needed. If a template file is missing, the generator falls back to built-in defaults.
+
+### Honesty contract
+
+This script follows the repo's honesty contract (see spec issue #1):
+
+- **The overall score is never estimated.** When the Markdown report omits it (required checks unverified), the cover shows a neutral "Score omitted" badge — never a fabricated number.
+- **Every score stays a labeled heuristic.** The cover badge and the footer carry the "heuristic, not a measured model" label.
+
+For more details, see the module docstring at the top of `scripts/report_generator.py`.
