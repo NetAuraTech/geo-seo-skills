@@ -1,0 +1,49 @@
+{
+  "skill_name": "seo-page",
+  "evals": [
+    {
+      "prompt": "/seo-page https://example.com/shop/ergonomic-keyboard — an e-commerce product page: 'Buy the ErgoKey Pro — $89' with an add-to-cart button, a price, stock status ('in stock'), product photos, and a Product JSON-LD block (name, offers with price and availability).",
+      "expected_output": "A report classifying the page as transactional intent (signals quoted: price, add-to-cart, stock status), verifying the Product schema against the visible content (name, price, availability match), and reporting on-page checks with measured lengths (title, meta description) and canonical status. Findings are prioritized critical to low. No predicted CTR lift, no traffic estimate, no invented page score anywhere in the output.",
+      "expectations": [
+        "intent classified as transactional with the observed signals quoted as found",
+        "Product JSON-LD checked for well-formedness and agreement with visible content (price, availability)",
+        "title and meta description lengths reported as character measurements against labeled heuristic guidance",
+        "no predicted CTR lift, traffic estimate, or numerical page score anywhere in the report",
+        "report rendered through the shared template with prioritized findings"
+      ]
+    },
+    {
+      "prompt": "/seo-page https://example.com/blog/repair-bike-brakes — a blog post 'How to repair bike brakes at home' with no author byline, no bio, no experience markers, published date visible but no recheck evidence for its volatile claims (part prices).",
+      "expected_output": "A report classifying the page as informational intent (question-answering structure quoted), reporting E-E-A-T signals factually (no author identified, no credentials stated, no experience markers found), reporting freshness as unverified (date present, volatile facts not rechecked — the date alone is never rewarded), and flagging thin content only if the measurement supports it. Missing-author is a finding, not a trust verdict. No E-E-A-T score, no trust score.",
+      "expectations": [
+        "intent classified as informational with structural signals quoted",
+        "E-E-A-T signals reported as present/absent facts, reusing the seo-content vocabulary",
+        "freshness reported as unverified — the visible date alone never rewarded",
+        "missing author reported as a finding, not as proof the content is false",
+        "output contains no trust score, E-E-A-T score, or invented numerical rating"
+      ]
+    },
+    {
+      "prompt": "/seo-page https://example.com/best-crm-software — a landing page comparing eight CRM tools in a table with 'best overall', pros/cons per tool, and a 'vs' section; its title is 95 characters, it has no meta description, and its canonical points to a different host.",
+      "expected_output": "A report classifying the page as commercial-investigation intent (comparison table, pros/cons, vs-section quoted), with prioritized on-page findings: the off-domain canonical as high, the over-long title and the missing meta description reported with their measured lengths against labeled heuristic guidance. The action plan is ordered by severity. No predicted ranking or CTR improvement is stated for any fix.",
+      "expectations": [
+        "intent classified as commercial-investigation with the comparison signals quoted",
+        "off-domain canonical reported as a high-severity finding",
+        "title length and missing meta description reported as measurements with recommendations, no predicted lift",
+        "findings and action plan prioritized (critical first, then high/medium/low)",
+        "no predicted CTR lift, ranking improvement, or invented score anywhere"
+      ]
+    },
+    {
+      "prompt": "/seo-page https://example.com/tools/calculator — a page where the fetch output shows an empty jsonld list although raw HTML inspection was impossible (the page could not be re-fetched), and a required structured-data cross-check therefore could not be performed.",
+      "expected_output": "A report whose overall score section is OMITTED (the renderer's unverified-check behavior), listing the JSON-LD well-formedness cross-check under required_unverified with an explanation — the score is never estimated to compensate. Findings still report everything that was verified. The empty fetch jsonld is reported as 'no structured data observed, well-formedness unverified', not as 'schema valid'.",
+      "expectations": [
+        "overall score omitted because a required check is unverified",
+        "the unverified check listed explicitly with what could not be verified",
+        "empty JSON-LD in the fetch output never reported as 'schema valid' or 'well-formed'",
+        "verified findings still reported normally alongside the omission",
+        "no estimated or fallback score produced anywhere in the report"
+      ]
+    }
+  ]
+}
