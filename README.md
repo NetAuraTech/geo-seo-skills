@@ -33,6 +33,12 @@ python scripts/runner.py <script-name> [args...]   # e.g. python scripts/runner.
 
 Optional isolated venv + manifest-based uninstall: see [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
+## Contributing / Security / Architecture decisions
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — how to add a Skill (thin entry point → canonical workflow → references → evals), the licensing rule, running tests, submitting a PR.
+- [SECURITY.md](SECURITY.md) — security policy: untrusted data, anti-gaming refusal, no telemetry, how to report a vulnerability.
+- [docs/adr/0001-architecture.md](docs/adr/0001-architecture.md) — first architecture decision record (skills/scripts/plugins/extensions layout, why thin entry points, why local-first).
+
 ## Inspired by
 
 This project contains no copied code or prose from the projects below — every workflow and script is rewritten from primary sources (operators' official documentation, published research). Their ideas shaped our design, and we credit them:
