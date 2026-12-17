@@ -6,7 +6,10 @@ This directory contains the Python CLI scripts bundled with the GEO+SEO skills r
 python scripts/runner.py <script-name> [args...]
 ```
 
-The runner is stdlib-only and never downloads anything. See `docs/INSTALLATION.md` for the full workflow.
+The runner is stdlib-only and never downloads anything; most bundled scripts
+are stdlib-only too. The one exception is `fetch_page.py`, which additionally
+requires the parsing/charset libraries declared in `requirements-dev.txt`
+(see "Scripts" below and `docs/INSTALLATION.md`).
 
 ## Available scripts
 
@@ -16,6 +19,23 @@ The runner is stdlib-only and never downloads anything. See `docs/INSTALLATION.m
 - **report_generator.py** — generate a styled HTML + PDF report from a Markdown report
 - **cwv_checker.py** — Core Web Vitals checker with CrUX field data and Lighthouse fallback
 - **baseline_manager.py** — store audit baselines locally and compare months (delta reports)
+- **fetch_page.py** — fetch a page and extract metadata — **not stdlib-only**: needs `beautifulsoup4`, `lxml`, `charset-normalizer` from `requirements-dev.txt` (install into the isolated venv, then run through that venv's Python)
+- **robots_analyzer.py** — per-bot AI-crawler status from robots.txt
+- **sitemap_crawler.py** — crawl pages listed in a sitemap
+- **schema_validator.py** — detect and validate JSON-LD schema markup
+- **lint_stats.py** — honesty-contract stats lint (CI gate)
+
+### Dependencies
+
+The runner and all scripts except `fetch_page.py` use only the Python standard library. `fetch_page.py` imports the parsing/charset libraries declared in `requirements-dev.txt`:
+
+```bash
+python scripts/install.py --with-pip
+~/.geo-seo-skills/venv/bin/pip install -r requirements-dev.txt
+~/.geo-seo-skills/venv/bin/python scripts/runner.py fetch_page.py https://example.com
+```
+
+See `docs/INSTALLATION.md` for the full workflow.
 
 ## Baseline manager (`baseline_manager.py`)
 

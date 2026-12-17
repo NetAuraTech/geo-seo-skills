@@ -35,7 +35,7 @@ Documented in ``skills/ai-crawlers/references/crawlers.md`` (header).
 
 Usage:
 
-    python3 scripts/lint_stats.py [repo_root]
+    python3 scripts/runner.py lint_stats.py [repo_root]
 
 Exit codes: 0 = no unsourced statistics, 1 = at least one violation,
 2 = usage/error.
@@ -81,6 +81,54 @@ EXEMPTIONS = [
     re.compile(r"\b(?:status|code)\s*:?\s*\d{3}\b", re.IGNORECASE),
     # IPs and CIDRs
     re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}(?:/\d{1,2})?\b"),
+    # Structural numbers (taxonomy: docs/reviews/epistemic-honesty-review.md,
+    # axis 1 triage rule — these categories are exempt in skill files too):
+    # step numbers ("Step 3", "step 3", "steps 1-2", "steps 4–6")
+    re.compile(r"\b[Ss]teps?\s+\d[\d–-]*"),
+    re.compile(r"\bsteps\s+\d[\d–-]*\s*[–-]\s*\d"),
+    # ticket and spec refs ("#25", "(ticket #4)", "spec #1")
+    re.compile(r"#\d+"),
+    re.compile(r"\bspec\s+#\d+"),
+    # RFC / standard numbers ("RFC 9309")
+    re.compile(r"\bRFC\s+\d+"),
+    # HTTP status codes as prose nouns ("a 404", "the 301", "A 404 simply",
+    # "301 vs 302")
+    re.compile(r"\b(?:a|the)\s+\d{3}\b", re.IGNORECASE),
+    re.compile(r"\b\d{3}\s+vs\s+\d{3}\b"),
+    # exit codes ("exit code 0", "exits 0", "Exit code 0 on success, 2 when")
+    re.compile(r"\bexit(?:s|ed)?\s+(?:code\s+)?\d+\b", re.IGNORECASE),
+    re.compile(r"\bcode\s+\d+(?:\s*,\s*\d+)*\b", re.IGNORECASE),
+    re.compile(r",\s*\d+\s+when\b"),
+    # day-window names ("30/60/90") and day ranges ("Days 0–30")
+    re.compile(r"\b\d{2}/\d{2}/\d{2}\b"),
+    re.compile(r"\bDays\s+\d[\d–-]*"),
+    # pattern numbers ("pattern 1", "patterns (1–5)", "applied (1–5)")
+    re.compile(r"\bpatterns?\s+\(?\d"),
+    re.compile(r"\(\d[–-]\d\)"),
+    # run counters ("3 of 4 captured runs", "run 2 failed")
+    re.compile(r"\b\d+\s+of\s+\d+\s+(?:capt\s+)?runs?\b"),
+    re.compile(r"\brun\s+\d+\b", re.IGNORECASE),
+    # numbered table rows ("| 1 |") and list items ("1. ", "1) ")
+    re.compile(r"\|\s*\d+\s*\|"),
+    re.compile(r"^\s*\d+[.)]\s"),
+    # counterexamples quoted inside a forbidding sentence ("75% visibility"
+    # alone is not; "+40% citations" is fabrication)
+    re.compile(r"\"[^\"]*\d+%[^\"]*\"\s+alone"),
+    re.compile(r"\(\"[^\"]*\d+%[^\"]*\"\s+is"),
+    # example output formats ("11 of 14 checks verified")
+    re.compile(r"\d+\s+of\s+\d+\s+checks\b"),
+    re.compile(r"\"[^\"]*\d+ of \d+[^\"]*\""),
+    # user-story refs ("user stories 18–19")
+    re.compile(r"\bstories\s+\d[\d–-]*"),
+    # code-context numbers: inside backticks, after "key:", around >/<
+    re.compile(r"`[^`]*\d+[^`]*`"),
+    re.compile(r"\w+\s*:\s*\d+"),
+    re.compile(r"[><]=?\s*\d+"),
+    # ordinal step reference at line start ("1's fetch")
+    re.compile(r"^\d+'s\b"),
+    # the skill's own labeled heuristic thresholds, stated as such
+    re.compile(r"\bfewer than\s+\d+\b"),
+    re.compile(r"\broughly\s+\d+\s+words?\b"),
 ]
 
 
@@ -133,13 +181,26 @@ def find_reference_files(root: Path) -> list[Path]:
     return sorted((root / "skills").glob("*/references/*.md"))
 
 
+def find_skill_files(root: Path) -> list[Path]:
+    """Skill entry points and workflows — the spec's non-negotiable #1
+    covers "any Skill or reference", so the lint extends here too. The
+    structural-number exemptions (step numbers, ticket refs, HTTP codes,
+    RFC numbers, version numbers, dates — taxonomy triaged in
+    docs/reviews/epistemic-honesty-review.md, axis 1) keep this a hard
+    gate, not a noisy one."""
+    skills_dir = root / "skills"
+    files = sorted(skills_dir.glob("*/SKILL.md"))
+    files += sorted(skills_dir.glob("*/WORKFLOW*.md"))
+    return files
+
+
 def main(argv: list[str]) -> int:
     root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent
-    files = find_reference_files(root)
+    files = find_reference_files(root) + find_skill_files(root)
     if not files:
         # Nothing to scan is not an error: the contract only binds files
         # that exist.
-        print("lint_stats: no skills/*/references/*.md files found; nothing to check.")
+        print("lint_stats: no skills/*/references/*.md or skills/*/SKILL.md|WORKFLOW*.md files found; nothing to check.")
         return 0
     violations: list[str] = []
     for path in files:
@@ -149,7 +210,7 @@ def main(argv: list[str]) -> int:
         for violation in violations:
             print(f"  {violation}", file=sys.stderr)
         return 1
-    print(f"lint_stats: OK — {len(files)} reference file(s) checked, all statistics sourced.")
+    print(f"lint_stats: OK — {len(files)} file(s) checked (references + skill entry points + workflows), all statistics sourced.")
     return 0
 
 

@@ -614,7 +614,7 @@ def generate_pdf(markdown: str, pdf_path: Path) -> tuple[bool, str]:
 # CLI
 # ---------------------------------------------------------------------------
 
-USAGE = """usage: report_generator.py <report.md> [--out-dir DIR] [--no-pdf] [--title TEXT]
+USAGE = """usage: python scripts/runner.py report_generator.py <report.md> [--out-dir DIR] [--no-pdf] [--title TEXT]
 
 Generate a styled HTML report (always) and a PDF (when pandoc + headless
 Chrome are available) from a Markdown audit report.

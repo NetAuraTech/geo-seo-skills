@@ -3,7 +3,6 @@
 schema_validator.py — Detect and validate JSON-LD schema markup (#25).
 
 Usage:
-    python scripts/schema_validator.py <url-or-file>
     python scripts/runner.py schema_validator.py <url-or-file>
 
 Input is a URL (fetched with stdlib urllib) or a local HTML file path.
@@ -385,7 +384,7 @@ def validate_document(html):
 def main(argv):
     if len(argv) != 2:
         print(
-            "usage: python scripts/schema_validator.py <url-or-file>",
+            "usage: python scripts/runner.py schema_validator.py <url-or-file>",
             file=sys.stderr,
         )
         return 1

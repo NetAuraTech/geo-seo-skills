@@ -379,7 +379,7 @@ def score_report(source: str) -> dict:
 
 def main(argv):
     if len(argv) != 1:
-        sys.stderr.write("usage: citability_scorer.py <url-or-file>\n")
+        sys.stderr.write("usage: python scripts/runner.py citability_scorer.py <url-or-file>\n")
         return 2
     try:
         report = score_report(argv[0])
