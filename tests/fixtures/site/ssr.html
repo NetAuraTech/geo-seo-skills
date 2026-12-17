@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Server-side rendered fixture</title>
+</head>
+<body>
+<h1>Server-side rendered content</h1>
+<p>This page is fully rendered on the server. The visible body text above
+the fold exceeds fifty characters, so a non-rendering crawler sees the
+content. Compare with the SPA fixture, whose root div is empty.</p>
+<p>The SSR heuristic (measured before DOM decomposition) must classify
+this page as server-rendered: real text in the raw HTML, not an empty
+container hydrated by JavaScript.</p>
+</body>
+</html>
