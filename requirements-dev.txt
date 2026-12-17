@@ -1,0 +1,5 @@
+# Test-only dependencies. The runner itself is stdlib-only; pytest is the
+# sole dependency needed to run the test suite:
+#   python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+#   .venv/bin/python -m pytest tests/ -v
+pytest>=8.0
