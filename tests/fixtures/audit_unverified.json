@@ -1,0 +1,71 @@
+{
+  "site": "example.com",
+  "audit_date": "2026-12-17",
+  "scores": {
+    "heuristic": true,
+    "required_unverified": [
+      "Server-side rendering status — the raw HTML comparison could not be completed",
+      "Training-bot policy confirmation — owner intent is not documented"
+    ],
+    "categories": [
+      {
+        "name": "Crawlability & Indexability",
+        "score": 80,
+        "checks_passed": 12,
+        "checks_total": 15
+      },
+      {
+        "name": "Content Quality",
+        "score": 65,
+        "checks_passed": 7,
+        "checks_total": 11
+      },
+      {
+        "name": "AI Crawler Access",
+        "score": 55,
+        "checks_passed": 4,
+        "checks_total": 8
+      },
+      {
+        "name": "Structured Data",
+        "score": 70,
+        "checks_passed": 5,
+        "checks_total": 7
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "severity": "critical",
+      "category": "AI Crawler Access",
+      "title": "robots.txt blocks all AI search crawlers",
+      "description": "The robots.txt file contains a wildcard Disallow rule that prevents OAI-SearchBot and Claude-SearchBot from accessing the site.",
+      "recommendation": "Remove or refine the wildcard Disallow to allow AI search bots."
+    },
+    {
+      "id": "F-002",
+      "severity": "medium",
+      "category": "Crawlability & Indexability",
+      "title": "Three redirect chains exceed two hops",
+      "description": "Three URL paths contain redirect chains of three or more hops, diluting link equity.",
+      "recommendation": "Flatten redirect chains to single-hop redirects."
+    }
+  ],
+  "action_plan": [
+    {
+      "rank": 1,
+      "title": "Unblock AI search crawlers in robots.txt",
+      "impact": "high",
+      "effort": "low",
+      "dependencies": []
+    },
+    {
+      "rank": 2,
+      "title": "Flatten redirect chains",
+      "impact": "medium",
+      "effort": "low",
+      "dependencies": []
+    }
+  ]
+}
