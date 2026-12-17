@@ -44,6 +44,11 @@ import json
 import sys
 from pathlib import Path
 
+try:
+    from _honesty import OMISSION_UNVERIFIED, score_omission
+except ImportError:  # imported as part of the `scripts` package
+    from scripts._honesty import OMISSION_UNVERIFIED, score_omission
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE_PATH = REPO_ROOT / "templates" / "report" / "report.md"
 
@@ -80,11 +85,14 @@ def render_findings(findings):
 
 
 def render_score_section(scores):
-    """Render the overall score section, honoring the honesty contract."""
-    scores = scores or {}
-    unverified = scores.get("required_unverified") or []
-    overall = scores.get("overall")
-    if unverified or overall is None:
+    """Render the overall score section, honoring the honesty contract.
+
+    The omission decision comes from the shared rule (scripts/_honesty.py,
+    #73): required checks unverified or no overall score ⇒ the score is
+    omitted, never estimated. This function only phrases the outcome.
+    """
+    score, reason = score_omission(scores)
+    if score is None:
         lines = [
             "## Overall score",
             "",
@@ -92,7 +100,8 @@ def render_score_section(scores):
             "estimated. Unverified checks:",
             "",
         ]
-        if unverified:
+        unverified = (scores or {}).get("required_unverified") or []
+        if unverified or reason == OMISSION_UNVERIFIED:
             lines.extend(f"- {check}" for check in unverified)
         else:
             lines.append("- No overall score was produced for this audit.")
@@ -101,7 +110,7 @@ def render_score_section(scores):
         [
             "## Overall score",
             "",
-            f"**{overall}/100** — heuristic for prioritizing a checklist, "
+            f"**{score}/100** — heuristic for prioritizing a checklist, "
             "not a measured model.",
         ]
     )

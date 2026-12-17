@@ -47,6 +47,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+try:
+    from _honesty import score_omission
+except ImportError:  # imported as part of the `scripts` package
+    from scripts._honesty import score_omission
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE_DIR = REPO_ROOT / "templates" / "report"
 
@@ -390,8 +395,14 @@ def _load_template(name: str, default: str = "") -> str:
 
 
 def render_cover_html(metadata: dict) -> str:
-    """Render the cover page from the editable cover template."""
-    score = metadata["geo_score"]
+    """Render the cover page from the editable cover template.
+
+    The badge decision is the shared omission rule (scripts/_honesty.py,
+    #73) applied to the metadata mapping: a missing geo_score is the same
+    state as an omitted overall score — the badge says omitted, never a
+    number, and never an estimate.
+    """
+    score, _reason = score_omission({"overall": metadata["geo_score"]})
     if score is None:
         badge_class = "score-badge score-badge-omitted"
         badge_value = "Score omitted"

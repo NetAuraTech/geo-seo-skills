@@ -61,6 +61,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+try:
+    from _honesty import score_omission
+except ImportError:  # imported as part of the `scripts` package
+    from scripts._honesty import score_omission
+
 DATA_DIR_ENV = "GEO_SEO_BASELINES_DIR"
 DEFAULT_DATA_DIR = Path.home() / ".geo-seo-skills" / "baselines"
 MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -149,15 +154,14 @@ def month_of_audit(audit: dict) -> str:
 def overall_score(audit: dict):
     """The overall score of an audit, or None when omitted (never estimated).
 
-    An audit omits its score when required checks are unverified (the
-    render_report.py contract: `scores.required_unverified` present, or no
-    overall score at all).
+    The omission decision is the shared rule (scripts/_honesty.py, #73):
+    `scores.required_unverified` present, or no overall score at all. On top
+    of that rule, a stored score must be numeric to be reported here (a
+    non-numeric `overall` is not a score); the renderer does not apply this
+    extra guard — the difference is documented in _honesty.py, not unified.
     """
-    scores = audit.get("scores") or {}
-    if scores.get("required_unverified"):
-        return None
-    overall = scores.get("overall")
-    return overall if isinstance(overall, (int, float)) else None
+    score, _reason = score_omission(audit.get("scores") or {})
+    return score if isinstance(score, (int, float)) else None
 
 
 def extract_pages(audit: dict) -> list | None:
