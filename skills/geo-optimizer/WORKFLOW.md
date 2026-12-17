@@ -5,9 +5,11 @@ the page, score citability per passage, apply the claim→bot table, verify
 the veto items, and produce a client-ready report with a per-pillar
 breakdown.
 
-**Scope honesty:** this skill ships **audit mode only**. The optimize,
-strategy, and measure modes arrive in later tickets (#18, #19). Never
-imply they exist; if asked, say audit is the only mode available today.
+**Scope honesty:** this skill ships **audit and optimize modes**. Optimize
+mode (rewrite patterns + anti-fabrication gate) is defined in
+[WORKFLOW-optimize.md](WORKFLOW-optimize.md). The strategy and measure
+modes arrive in later tickets (#19, #20). Never imply they exist; if
+asked, say they are not available today.
 
 Honesty contract (spec #1, "Scoring contract") — non-negotiable:
 
