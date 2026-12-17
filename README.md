@@ -8,6 +8,16 @@ Evidence-based audits, AI-crawler analysis, citability scoring, schema generatio
 
 🚧 Work in progress. The skill set is being built; see [docs/PLAN.md](docs/PLAN.md) and the [spec](https://github.com/NetAuraTech/geo-seo-skills/issues/1).
 
+## Python scripts
+
+Bundled Python scripts are invoked through a single runner (stdlib-only, no downloads):
+
+```bash
+python scripts/runner.py <script-name> [args...]   # e.g. python scripts/runner.py hello.py
+```
+
+Optional isolated venv + manifest-based uninstall: see [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
 ## Inspired by
 
 This project contains no copied code or prose from the projects below — every workflow and script is rewritten from primary sources (operators' official documentation, published research). Their ideas shaped our design, and we credit them:
