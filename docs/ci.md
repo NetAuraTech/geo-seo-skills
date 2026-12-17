@@ -24,6 +24,31 @@ python3 -m venv .venv
 .venv/bin/python -m pytest tests/ -v
 ```
 
+## Optional tests (E2E smoke, `@pytest.mark.optional`)
+
+`tests/test_e2e_audit.py` (ticket #37) runs the full audit pipeline —
+fetch → robots → citability → sitemap → render → HTML/PDF — against the
+local fixture site over real HTTP (never external network). It is marked
+`@pytest.mark.optional` (registered in `pytest.ini`) because the fixture
+site is still stabilizing: CI deselects it until then, local runs include
+it by default.
+
+```bash
+# Run only the optional E2E test (explicit filter):
+.venv/bin/python -m pytest tests/test_e2e_audit.py -v -m optional
+
+# Run everything including it (default — no marker filter):
+.venv/bin/python -m pytest tests/ -v
+
+# CI-style deselect (what the workflow runs while the fixture stabilizes):
+.venv/bin/python -m pytest tests/ -v -m "not optional"
+```
+
+The PDF deliverable inside the E2E test is skipped unless pandoc +
+headless Chrome are installed (graceful fallback, same probe as
+`tests/test_report_generator.py`). See the test's docstring for what it
+verifies end-to-end.
+
 ## Unsourced-statistics lint (honesty-contract gate)
 
 Fails (exit 1) when a statistic-looking number in
