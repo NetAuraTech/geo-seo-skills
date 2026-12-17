@@ -1,0 +1,65 @@
+# Running the CI locally
+
+The CI workflow (`.github/workflows/ci.yml`, issue #35) mirrors these steps.
+Run them locally before pushing — a green local run is what the workflow
+checks on GitHub Actions.
+
+## Python test suite (pytest)
+
+The test suite needs Python 3.12 and the test-only dependencies in
+`requirements-dev.txt`. It covers:
+
+- script contract tests (fetch, robots, sitemap, citability scorer, CWV
+  checker, report renderer, runner, install/uninstall),
+- **evals.json schema validation** — `tests/test_evals_schema.py` checks
+  every skill's `evals/evals.json` (skill_name, evals[], expectations[]),
+  so the workflow does not duplicate it as a separate lint step,
+- **report golden tests** — `tests/test_report_template.py` renders the
+  report templates from a fixed findings fixture and snapshot-compares the
+  Markdown, so the golden-test gate is also part of pytest.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest tests/ -v
+```
+
+## Unsourced-statistics lint (honesty-contract gate)
+
+Fails (exit 1) when a statistic-looking number in
+`skills/*/references/*.md` lacks an adjacent source marker
+(`[source: <url>, <YYYY-MM-DD>, <status>]` on the same line). This is the
+mechanical enforcement of the "no unsourced statistics" rule from the spec.
+
+```bash
+.venv/bin/python scripts/lint_stats.py
+# exit 0 = all statistics sourced; exit 1 = at least one violation
+```
+
+## Guards plugin (OpenCode TypeScript)
+
+`plugins/opencode` has its own `package.json` and test suite, run under
+Node 22's type-stripping (no build step). The workflow runs this job only
+when `plugins/opencode/package.json` exists, so branches without the
+plugin still pass CI.
+
+```bash
+cd plugins/opencode
+npm ci
+node --experimental-strip-types --test guards.test.ts
+npx tsc -p tsconfig.json --noEmit
+```
+
+## CI badge
+
+Issue #39 adds the badge to the README. Ready-to-paste markdown:
+
+```markdown
+[![CI](https://github.com/NetAuraTech/geo-seo-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/NetAuraTech/geo-seo-skills/actions/workflows/ci.yml)
+```
+
+## Merge gate
+
+Green CI is required before merge. On GitHub, enable branch protection on
+the integration branch (Settings → Branches → protect `integration/*`) and
+require the **test (pytest + stats lint)** status check before merging.

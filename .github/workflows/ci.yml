@@ -1,0 +1,108 @@
+# CI workflow — issue #35
+#
+# What runs here (mirrors docs/ci.md):
+#
+#   test  job  pytest on tests/ — this covers the script contract tests,
+#              the evals.json schema lint (tests/test_evals_schema.py) and
+#              the report golden tests (tests/test_report_template.py).
+#              Those two are deliberately NOT separate steps: the schema
+#              validation and the snapshot/golden comparisons already run
+#              inside the pytest suite, so duplicating them here would
+#              just run them twice.
+#
+#   lints step  scripts/lint_stats.py — the honesty-contract gate: fails
+#              the build when a statistic-looking number in
+#              skills/*/references/*.md lacks a URL + date source marker.
+#
+#   plugin job  the OpenCode guards plugin (plugins/opencode) has its own
+#              package.json and Node test suite; it runs under Node 22
+#              type-stripping and is type-checked with tsc --noEmit.
+#
+# README badge (issue #39 adds it to the README — snippet kept here so the
+# exact markdown is versioned):
+#
+#   [![CI](https://github.com/NetAuraTech/geo-seo-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/NetAuraTech/geo-seo-skills/actions/workflows/ci.yml)
+#
+# Green CI is required before merge (branch protection on the integration
+# branch should require the "test" job; enable in repo settings).
+
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - integration/**
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (pytest + stats lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: pip install -r requirements-dev.txt
+
+      # Script contract tests + evals.json schema validation
+      # (tests/test_evals_schema.py) + report golden tests
+      # (tests/test_report_template.py) — one pytest run covers all of it.
+      - name: pytest
+        run: python -m pytest tests/ -v
+
+      # Unsourced-statistics gate (honesty contract, spec issue #1):
+      # fails when a number in skills/*/references/*.md has no
+      # [source: <url>, <YYYY-MM-DD>, <status>] marker on the same line.
+      - name: Unsourced-statistics lint
+        run: python scripts/lint_stats.py
+
+  plugin:
+    name: plugin (OpenCode guards, Node 22)
+    runs-on: ubuntu-latest
+    # Conditional: parallel branches may not carry the plugin yet; the
+    # suite below runs whenever plugins/opencode exists.
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check plugin directory exists
+        id: plugin
+        run: |
+          if [ -f plugins/opencode/package.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node 22
+        if: steps.plugin.outputs.present == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: plugins/opencode/package-lock.json
+
+      - name: npm ci
+        if: steps.plugin.outputs.present == 'true'
+        run: npm ci
+        working-directory: plugins/opencode
+
+      # Node 22 type-stripping runs the TypeScript tests directly.
+      - name: Guard plugin tests
+        if: steps.plugin.outputs.present == 'true'
+        run: node --experimental-strip-types --test guards.test.ts
+        working-directory: plugins/opencode
+
+      - name: Type-check
+        if: steps.plugin.outputs.present == 'true'
+        run: npx tsc -p tsconfig.json --noEmit
+        working-directory: plugins/opencode
