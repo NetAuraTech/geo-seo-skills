@@ -20,6 +20,7 @@ requires the parsing/charset libraries declared in `requirements-dev.txt`
 - **cwv_checker.py** — Core Web Vitals checker with CrUX field data and Lighthouse fallback
 - **baseline_manager.py** — store audit baselines locally and compare months (delta reports)
 - **fetch_page.py** — fetch a page and extract metadata — **not stdlib-only**: needs `beautifulsoup4`, `lxml`, `charset-normalizer` from `requirements-dev.txt` (install into the isolated venv, then run through that venv's Python)
+- **agent_readiness.py** — agent-readiness checks (raw HTML, interactive elements, ARIA heuristic, WebMCP; issue #74) — reuses `fetch_page.py`'s fetch/SSR-SPA machinery, so **not stdlib-only** either (same `requirements-dev.txt` libraries)
 - **robots_analyzer.py** — per-bot AI-crawler status from robots.txt
 - **sitemap_crawler.py** — crawl pages listed in a sitemap
 - **schema_validator.py** — detect and validate JSON-LD schema markup
@@ -27,7 +28,10 @@ requires the parsing/charset libraries declared in `requirements-dev.txt`
 
 ### Dependencies
 
-The runner and all scripts except `fetch_page.py` use only the Python standard library. `fetch_page.py` imports the parsing/charset libraries declared in `requirements-dev.txt`:
+The runner and all scripts except `fetch_page.py` and `agent_readiness.py`
+use only the Python standard library. `fetch_page.py` and `agent_readiness.py`
+(the latter imports the former's fetch/SSR-SPA machinery) import the parsing/charset
+libraries declared in `requirements-dev.txt`:
 
 ```bash
 python scripts/install.py --with-pip

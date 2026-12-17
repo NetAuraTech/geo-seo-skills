@@ -50,7 +50,7 @@ ticket.
 | "Analyze this page", "deep-dive this URL", on-page/intent/content review of one landing page | `skills/seo-page/SKILL.md` | implemented |
 | "Is my site visible in AI search", "optimize for ChatGPT/Perplexity/AI Overviews", GEO audit / optimize / strategy / measure | `skills/geo-optimizer/SKILL.md` | implemented (audit / optimize / strategy / measure — all four modes) |
 | "Which AI bots can read my site", "check robots.txt for AI crawlers", "training opt-out", "Cloudflare blocking AI bots", "can GPTBot/ClaudeBot/OAI-SearchBot crawl me" | `skills/ai-crawlers/SKILL.md` | implemented |
-| "Why isn't my site indexed", "crawlability/indexation problems", "Core Web Vitals", "redirect chains", "SSR vs SPA", "hreflang", "sitemap problems" | `skills/seo-technical/SKILL.md` | implemented |
+| "Why isn't my site indexed", "crawlability/indexation problems", "Core Web Vitals", "redirect chains", "SSR vs SPA", "hreflang", "sitemap problems", "agent-readiness", "is my site usable by AI agents / agentic browsing", "WebMCP" | `skills/seo-technical/SKILL.md` | implemented |
 | "Is my content trustworthy", "E-E-A-T review", "author credentials", "thin content", "is my content fresh enough" | `skills/seo-content/SKILL.md` | implemented |
 | "Add schema markup", "validate my JSON-LD", "generate Product/Article/FAQ structured data" | `skills/schema-markup/SKILL.md` | implemented |
 | "Write me a report", "client-ready audit report", "PDF report", "month-over-month delta" | `skills/report/SKILL.md` | implemented |
