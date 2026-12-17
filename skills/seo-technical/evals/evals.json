@@ -1,0 +1,49 @@
+{
+  "skill_name": "seo-technical",
+  "evals": [
+    {
+      "prompt": "/seo-technical https://example.com — a server-rendered marketing site: fetch_page.py reports ssr_spa classification 'server-side rendered (SSR)' with a substantial body word count and no framework root divs; robots.txt allows Googlebot; canonicals are self-referencing; no redirects; CWV returns CrUX field data (data_source crux, data_kind field) with values for LCP, INP and CLS; the sitemap lists in-domain pages with lastmod dates.",
+      "expected_output": "A report whose rendering section states the healthy render path — content is in the raw HTML, quoted with the ssr_spa measurements (root_divs_found, body_word_count) — and no SPA finding. Indexation section reports meta robots, X-Robots-Tag checked via raw headers, and canonical validity/consistency. Redirects section reports no redirects observed. CWV numbers are quoted with their source labeled as CrUX field data (p75) with the collection window, never as lab data. The sitemap section reports validity, declared lastmod freshness, and zero off-domain URLs. Findings are prioritized; the overall score is omitted when any required check is unverified, and no predicted ranking or traffic lift appears anywhere.",
+      "expectations": [
+        "SSR classification quoted from the fetch_page ssr_spa block with its measurements, reported as the healthy render path (no finding)",
+        "indexation checks reported: meta robots quoted as found, X-Robots-Tag checked via raw header fetch, canonical validity and consistency judged per the reference",
+        "CWV metrics quoted with data_source crux and data_kind field labeled, with dates — never mixed with or presented as lab data",
+        "sitemap reported for validity, declared lastmod freshness (claims, not verified updates), and off-domain skipped URLs",
+        "no predicted ranking improvement, traffic lift, or invented overall score anywhere in the report"
+      ]
+    },
+    {
+      "prompt": "/seo-technical https://app.example.com — a JavaScript single-page app: fetch_page.py reports ssr_spa is_spa true, classification 'client-side (SPA)', root div #app with negligible text, and body_word_count near zero in the raw HTML.",
+      "expected_output": "A report whose rendering section flags the client-side-only finding at high severity: non-rendering crawlers and most AI crawlers see an almost empty document, with the ssr_spa measurements quoted as evidence (root_divs_found, root_text_length, body_word_count). The recommendation is server-side rendering or prerendering for the audited URLs, with verification by re-running the skill — no predicted ranking gain. All other sections (robots, indexation, redirects, CWV, sitemap) run normally; unverified checks feed required_unverified and the overall score is omitted rather than estimated.",
+      "expectations": [
+        "SPA detection cited from the fetch_page ssr_spa output (is_spa true, classification quoted), not guessed from the framework name",
+        "client-side-only content reported as a high-severity finding with the measurements quoted as evidence",
+        "recommendation is SSR/prerendering with a verification step (re-run the skill), never a predicted ranking or traffic improvement",
+        "the heuristic's uncertainty handling respected: measurements quoted so the reader can judge the classification",
+        "overall score omitted when a required check is unverified — never estimated"
+      ]
+    },
+    {
+      "prompt": "/seo-technical https://shop.example.com — the site redirects http to https (301), https to the non-www host (301), and the non-www host to a trailing-slash URL (302): a three-plus-hop chain ending in a final 200. The canonical on the final URL is self-referencing.",
+      "expected_output": "A report whose redirects section traces the full chain from the fetch_page redirect_chain output, listing each hop with its status code (301, 301, 302), flagging the chain length against the skill's labeled max-three-hops heuristic, and reporting the 302 as a temporary status used where the move looks permanent — a finding with the ambiguity stated (legitimate during an active migration). No loop detected is reported as a fact. The canonical check reports the final URL's self-referencing canonical. Findings prioritized; no predicted crawl-efficiency or ranking numbers.",
+      "expectations": [
+        "redirect chain traced hop by hop from the fetch_page redirect_chain output with per-hop status codes",
+        "chain length flagged against the max-three-hops threshold explicitly labeled as this skill's heuristic, not an external standard",
+        "301 vs 302 distinguished: the temporary 302 reported as a finding with the migration ambiguity stated, not a verdict",
+        "loop detection mentioned as not triggered (no loop flag in the chain), as a fact",
+        "no invented crawl-budget or ranking-impact numbers anywhere in the report"
+      ]
+    },
+    {
+      "prompt": "/seo-technical https://example.com — robots.txt and indexation checks pass, but cwv_checker.py exits with its error JSON: no CrUX API key configured and Lighthouse not installed, so no Core Web Vitals data exists for this origin.",
+      "expected_output": "A report whose CWV section states the check is unverified — what is missing (CrUX API key or Lighthouse install) — with no metric values, no estimated values, and no substitution from page weight or any other signal. The unverified CWV check is listed under scores.required_unverified, so the renderer omits the overall score with an explanation; the score is never estimated to compensate. All verified findings (robots, indexation, redirects, rendering, sitemap) are still reported normally, prioritized.",
+      "expectations": [
+        "CWV reported as unverified with the missing prerequisite named (CrUX key or Lighthouse), quoting the checker's error",
+        "no CWV metric value, estimate, or proxy appears anywhere — unverified never becomes estimated",
+        "the unverified check listed under scores.required_unverified and the overall score omitted by the renderer",
+        "verified sections still delivered in full alongside the omission",
+        "no fallback or substitute number produced to fill the gap"
+      ]
+    }
+  ]
+}
