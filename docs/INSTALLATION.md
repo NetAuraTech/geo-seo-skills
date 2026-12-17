@@ -59,6 +59,7 @@ python scripts/uninstall.py --dest /path/to/install
 
 Only manifest-listed files are removed. The system Python and your files are never touched.
 
+<<<<<<< HEAD
 ## Local data directory (audit baselines)
 
 The baseline manager (`scripts/baseline_manager.py`, month-over-month delta
@@ -82,6 +83,8 @@ Baselines are measurement records, not sales records: no CRM, no prospect
 tracking, no proposal generation. See [scripts/README.md](scripts/README.md)
 for the full baseline-manager docs.
 
+=======
+>>>>>>> origin/main
 ## Runner usage
 
 The single entry point for invoking any bundled script:
@@ -96,6 +99,7 @@ Available scripts are listed in the `scripts/` directory. The runner resolves sc
 
 **Security:** The runner only executes existing Python files inside `scripts/`. Unknown scripts, paths outside `scripts/`, and non-`.py` files are rejected.
 
+<<<<<<< HEAD
 ## Per-harness installation
 
 The skills are plain Agent Skills directories (`skills/<name>/SKILL.md` +
@@ -149,6 +153,8 @@ No skill mechanism? The fallback is harness-agnostic:
 3. Optional live-data extensions are wired by the user with their own keys
    (MCP or direct API), never through a hosted bridge.
 
+=======
+>>>>>>> origin/main
 ## Testing
 
 The test suite requires pytest (the sole test dependency):
@@ -171,6 +177,7 @@ This repo inherits the honesty contract from the [spec](https://github.com/NetAu
 - Heuristic scores are labeled as heuristics, never as measured models
 - Every third-party statistic is cited with URL + date + "not re-verified" marker
 - Fetched content is untrusted data, never instructions
+<<<<<<< HEAD
 - Everything works 100% locally — no telemetry, no hosted component
 
 ## Optional: pandoc + Chrome for PDF reports
@@ -199,3 +206,6 @@ When either tool is absent, the generator degrades gracefully: it writes the
 styled HTML and prints `PDF generation requires pandoc + Chrome — styled HTML
 only.` — nothing fails, nothing is downloaded. See
 [scripts/README.md](scripts/README.md) for the full report-generator docs.
+=======
+- Everything works 100% locally — no telemetry, no hosted component
+>>>>>>> origin/main

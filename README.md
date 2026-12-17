@@ -8,6 +8,7 @@ Evidence-based audits, AI-crawler analysis, citability scoring, schema generatio
 
 🚧 Work in progress. The skill set is being built; see [docs/PLAN.md](docs/PLAN.md) and the [spec](https://github.com/NetAuraTech/geo-seo-skills/issues/1).
 
+<<<<<<< HEAD
 ## Harness support
 
 Honest labels — a harness is labeled `tested` only after a verification run
@@ -23,6 +24,8 @@ Honest labels — a harness is labeled `tested` only after a verification run
 Portable fallback for any harness: the `AGENTS.md` intent→skill router at the
 repo root + the bundled Python scripts through `scripts/runner.py`.
 
+=======
+>>>>>>> origin/main
 ## Python scripts
 
 Bundled Python scripts are invoked through a single runner (stdlib-only, no downloads):
@@ -33,6 +36,7 @@ python scripts/runner.py <script-name> [args...]   # e.g. python scripts/runner.
 
 Optional isolated venv + manifest-based uninstall: see [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
+<<<<<<< HEAD
 ## Contributing / Security / Architecture decisions
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) — how to add a Skill (thin entry point → canonical workflow → references → evals), the licensing rule, running tests, submitting a PR.
@@ -48,6 +52,8 @@ cloud sync, no hosted component; removal is manual (`rm -rf
 the baseline manager docs. The directory is user data: script updates never
 touch it, and the uninstaller never removes it.
 
+=======
+>>>>>>> origin/main
 ## Inspired by
 
 This project contains no copied code or prose from the projects below — every workflow and script is rewritten from primary sources (operators' official documentation, published research). Their ideas shaped our design, and we credit them:
