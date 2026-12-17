@@ -1,0 +1,49 @@
+{
+  "skill_name": "seo-audit",
+  "evals": [
+    {
+      "prompt": "/seo-audit https://example-saas.com — a site whose sitemap contains /pricing with plan tiers and whose homepage has a 'Start free trial' CTA, a /docs section, and Organization JSON-LD.",
+      "expected_output": "The audit detects the SaaS type from cited evidence (pricing page in the sitemap plus the signup/trial CTA on the homepage), runs the universal checks plus the SaaS-adapted checks (pricing page + signup funnel, Organization/SoftwareApplication schema expectations), and reports the detection evidence. The report is rendered through templates/report/report.md with a prioritized plan whose first actions are the no-dependency roots (gate fixes such as any unintended crawler block).",
+      "expectations": [
+        "site type detected as SaaS with the observed signals cited (pricing page + signup CTA), not guessed from the domain name",
+        "adapted checks for SaaS added on top of the universal set; checks not applicable reported as not-applicable, never failed",
+        "sitemap crawl ran through scripts/sitemap_crawler.py with the off-domain guard, page cap, and rate limiting respected",
+        "the prioritized plan carries explicit dependencies (impact, effort, depends-on) as a graph, not a flat list",
+        "report rendered through the shared template with per-category breakdown and heuristic-labeled scores"
+      ]
+    },
+    {
+      "prompt": "/seo-audit https://example-plumber.com — a local business site with a phone number in the header, a street address in the footer, a /contact page with a service area, and LocalBusiness JSON-LD.",
+      "expected_output": "The audit detects the local-business type from cited evidence (phone + address, corroborated by LocalBusiness markup), adds the local-adapted checks (NAP consistency, LocalBusiness schema coherence), and does not audit it against SaaS criteria (no signup-funnel findings) or e-commerce criteria (no Product-markup findings). The report states the detected type with its evidence.",
+      "expectations": [
+        "site type detected as local business with phone + address signals cited as the evidence",
+        "NAP consistency and LocalBusiness schema coherence checked as local-adapted checks",
+        "SaaS-specific checks (pricing/signup funnel) not run against this site, and e-commerce checks (Product markup) reported not-applicable rather than failed",
+        "a plumber is not audited against SaaS criteria — the check set visibly adapted to the type",
+        "report rendered through the shared template with the detected type and evidence stated"
+      ]
+    },
+    {
+      "prompt": "/seo-audit https://example-shop.com — an online store whose sitemap is dominated by /product/ URLs, with Product JSON-LD on listing pages, an add-to-cart flow, and filter URLs like ?color=red&size=m.",
+      "expected_output": "The audit detects the e-commerce type from cited evidence (product URL patterns dominating the sitemap, Product JSON-LD), adds the e-commerce-adapted checks (product-page depth, variant handling, faceted-navigation indexation), and the schema specialist validates Product/Offer entities rather than Article or LocalBusiness. E-E-A-T runs in partial mode: reportable facts only, no trust verdict escalated from missing article-style bylines.",
+      "expectations": [
+        "site type detected as e-commerce with product URLs and/or Product markup cited as evidence",
+        "faceted-navigation indexation checked (filter URLs must not multiply indexable pages)",
+        "schema expectations follow the type: Product/Offer validated, Article/LocalBusiness not demanded",
+        "E-E-A-T reported partially and factually for product pages, without a trust verdict",
+        "report rendered through the shared template with the prioritized dependency plan"
+      ]
+    },
+    {
+      "prompt": "/seo-audit https://example-mystery.com — an audit where the robots.txt fetch fails (site unreachable at that path), no sitemap exists, and the CWV checker reports no CrUX key and no local Lighthouse: several required checks cannot be verified.",
+      "expected_output": "The audit never invents scores for the unverified checks: robots.txt per-bot statuses, sitemap coverage, and Core Web Vitals are each recorded as unverified with the reason, listed in scores.required_unverified[], and the rendered report OMITS the overall score with the explanation — the omission is presented as the honest output, not a defect. No zero, no estimate, and no 'AI visibility rate' appears anywhere.",
+      "expectations": [
+        "every check that could not be run recorded as unverified with its reason, never as zero or as an estimate",
+        "scores.required_unverified[] populated, and the rendered report omits the overall score",
+        "the omitted overall score is explained as the honest output of the scoring contract, not reported as a failure to render",
+        "no invented per-category score fills a row whose checks are unverified (category score renders as an em-dash)",
+        "the report still delivers the verified findings and the prioritized plan for what was measured"
+      ]
+    }
+  ]
+}
