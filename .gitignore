@@ -2,8 +2,5 @@ __pycache__/
 *.py[cod]
 *.pyc
 .pytest_cache/
-<<<<<<< HEAD
-.venv/node_modules/
-=======
 .venv/
->>>>>>> origin/main
+node_modules/
