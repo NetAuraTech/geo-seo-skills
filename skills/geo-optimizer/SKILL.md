@@ -1,17 +1,17 @@
 ---
 name: geo-optimizer
-description: Audit one page for AI-search citability: per-passage heuristic scores (labeled), veto checks (unintended search-crawler block, contradictions, missing author, YMYL gaps), and a report with a per-pillar breakdown. Audit mode only — optimize, strategy, and measure arrive in later tickets. Use when asked whether a page can be cited by AI search engines or what blocks it.
+description: GEO skill — audit (per-passage citability, vetoes, claim→bot), measure (buyer-question baselines on live surfaces, run logs, yes/no/unknown outcomes), strategy (30/60/90 playbook per engine). Use when asked whether a page is citable by AI search, to baseline AI visibility, or to plan GEO moves per engine.
 ---
 
-# /geo-optimizer <url>
+# /geo-optimizer <url|measure|strategy>
 
-Full procedure: read and follow [WORKFLOW.md](WORKFLOW.md).
+Procedures — follow the mode's workflow:
 
-- Checklist (pillars, vetoes, claim→bot): [references/audit-checklist.md](references/audit-checklist.md)
-- Bot truth: `skills/ai-crawlers/references/crawlers.md`
-- Report: `templates/report/report.md` via `scripts/render_report.py`
+- Audit: [WORKFLOW.md](WORKFLOW.md) · [references/audit-checklist.md](references/audit-checklist.md)
+- Measure: [WORKFLOW-measure.md](WORKFLOW-measure.md) · [references/measure-protocol.md](references/measure-protocol.md)
+- Strategy: [WORKFLOW-strategy.md](WORKFLOW-strategy.md)
+- Bots: `skills/ai-crawlers/references/crawlers.md` · report: `scripts/render_report.py`
 
-Scope: **audit only** (optimize/strategy/measure come later — do not
-imply them). Scores are labeled heuristics; the overall score is OMITTED
-when required checks are unverified; training opt-outs are policy
-findings, never vetoes.
+Audit/measure/strategy implemented; optimize arrives with #18 — do not
+imply it. Scores are labeled heuristics; failed runs are missing
+coverage, never zeros.
