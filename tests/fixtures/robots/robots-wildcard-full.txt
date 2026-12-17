@@ -1,0 +1,3 @@
+# Wildcard blocks everything for every bot that has no specific group.
+User-agent: *
+Disallow: /

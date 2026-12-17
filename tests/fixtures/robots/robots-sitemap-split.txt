@@ -1,0 +1,11 @@
+User-agent: *
+Disallow:
+
+# The tricky case: the "Sitemap:" label splits "http" across lines,
+# and one sitemap URL wraps onto the next line. Parse defensively.
+Sitem
+ap: https://example.com/sitemap-index.xml
+Sitemap:
+https://example.com/sitemap-news.xml
+Sitemap: htt
+ps://example.com/split-scheme.xml

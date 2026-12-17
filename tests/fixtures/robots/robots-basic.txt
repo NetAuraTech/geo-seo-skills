@@ -1,0 +1,7 @@
+# Basic fixture: one AI bot blocked, wildcard group open, empty Allow = allow all.
+User-agent: *
+Disallow: /private/
+Allow: /
+
+User-agent: GPTBot
+Disallow: /

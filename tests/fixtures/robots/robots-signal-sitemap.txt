@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /tmp/
+
+Sitemap: https://example.com/sitemap.xml
+
+# Content-Signal directive in the robots body (IETF draft content-signals).
+Content-Signal: ai-train=no, search=yes

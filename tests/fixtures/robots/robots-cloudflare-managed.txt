@@ -1,0 +1,12 @@
+# Cloudflare-managed block: the wildcard group is fully open, but the
+# managed section blocks AI training bots by name.
+# begin cloudflare managed content
+User-agent: *
+Disallow:
+
+# The block above is generated and managed by Cloudflare.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
