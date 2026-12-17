@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /private/
+Allow: /public/
+
+User-agent: Googlebot
+Disallow: /no-google/

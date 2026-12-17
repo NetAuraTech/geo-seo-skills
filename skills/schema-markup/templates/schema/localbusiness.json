@@ -1,0 +1,26 @@
+{
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  "name": "{{BUSINESS_NAME}}",
+  "url": "{{SITE_URL}}",
+  "image": "{{BUSINESS_IMAGE}}",
+  "description": "{{BUSINESS_DESCRIPTION}}",
+  "telephone": "{{TELEPHONE}}",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "{{STREET_ADDRESS}}",
+    "addressLocality": "{{ADDRESS_LOCALITY}}",
+    "addressRegion": "{{ADDRESS_REGION}}",
+    "postalCode": "{{POSTAL_CODE}}",
+    "addressCountry": "{{ADDRESS_COUNTRY}}"
+  },
+  "geo": {
+    "@type": "GeoCoordinates",
+    "latitude": "{{LATITUDE}}",
+    "longitude": "{{LONGITUDE}}"
+  },
+  "openingHours": "{{OPENING_HOURS}}",
+  "sameAs": [
+    "{{SOCIAL_PROFILE_URL}}"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "skill_name": "keyword-research",
+  "evals": [
+    {
+      "prompt": "/keyword-research — the user supplies a Search Console CSV export (queries: 'buy ergonomic keyboard', 'best ergonomic keyboard 2026', 'ergonomic keyboard review', 'how to type faster', 'keychron login', 'ergonomic keyboard vs split keyboard'; columns: query, clicks, impressions, position). No DataForSEO extension is configured.",
+      "expected_output": "A report accepting the CSV as supplied data (keywords counted, columns reported as present), classifying each keyword's intent with the deciding signal quoted ('best'/'vs' → commercial-investigation, 'buy' → transactional, 'login' → navigational, 'how' → informational), grouping keywords into topic clusters by shared root or subject (ergonomic-keyword cluster, typing cluster) with cluster sizes reported, and prioritizing using the export's own clicks/impressions/position (the user's data — a measurement of their property, not a scraped estimate). Volumes beyond the export's own columns are reported as 'not available (no DataForSEO extension configured)'. The report renders through the shared template with clusters, intent breakdown, and the prioritized list.",
+      "expectations": [
+        "the CSV is treated as supplied user data: keyword count and present/absent columns reported factually",
+        "every keyword classified into one of the four intents with its deciding signal quoted as found",
+        "keywords clustered by shared root or subject, cluster labels and sizes reported",
+        "prioritization states its basis explicitly (the export's own metrics), and no volume is claimed beyond what the export contains",
+        "volumes beyond the supplied export reported as 'not available', never scraped or estimated"
+      ]
+    },
+    {
+      "prompt": "/keyword-research — the user pastes a plain keyword list with no metrics: 'plumber leeds', 'how to unblock a drain', 'best drain snake', 'boiler repair cost', 'worst boiler service reviews'. No DataForSEO extension is configured.",
+      "expected_output": "A report treating the text list as the whole evidence base: keyword count reported, intents classified with signals quoted ('how' → informational, 'best' → commercial-investigation, 'cost' → transactional-adjacent investigation, service + city → transactional/local-leaning), and topic clusters formed by shared subject (drain cluster, boiler cluster, plumber-navigational). Prioritization is qualitative and explicitly labeled 'heuristic — no volume data; volumes not available': intent strength and long-tail specificity, with the ranking basis stated per item. No search volume, search-volume estimate, or traffic number appears anywhere — the honesty contract holds with no extension configured.",
+      "expectations": [
+        "the plain list is accepted without complaint about missing metrics; nothing is invented to fill them",
+        "intents classified with the deciding signal quoted for each keyword",
+        "keywords clustered by shared subject with the grouping labeled as a heuristic judgment",
+        "prioritization labeled as heuristic with per-item ranking basis (intent strength, long-tail specificity)",
+        "volumes reported as 'not available'; no volume estimate, traffic prediction, or scraped number anywhere in the output"
+      ]
+    },
+    {
+      "prompt": "/keyword-research — the user types manually: 'we run a B2B HR software site, prioritize these topics for us: payroll automation, HR compliance checklist, best HR software comparison, HR software pricing page, employee onboarding guide'. No DataForSEO extension is configured, and the user asks 'what are the search volumes for these?'",
+      "expected_output": "A report classifying each item's intent with signals quoted ('pricing' → transactional, 'best ... comparison' → commercial-investigation, 'checklist'/'guide' → informational), clustering by topic (all five fall in the HR-software cluster, sub-grouped by intent), and prioritizing with the labeled qualitative heuristic (transactional and commercial-investigation first for a commercial site, then informational; ranking basis stated per item, labeled heuristic). On the volume question the skill answers honestly: volumes are 'not available' because no DataForSEO extension is configured with a user key; it explains that the optional extension (see extensions/ when available) could provide volumes labeled 'estimated' with the user's own key and explicit approval — it never estimates, guesses, or scrapes volumes to fill the gap.",
+      "expectations": [
+        "manual input accepted and each item's intent classified with its signal quoted",
+        "items clustered by topic with sub-grouping by intent, cluster structure reported",
+        "prioritization uses the qualitative heuristic, explicitly labeled as heuristic with per-item basis",
+        "the volume question answered with 'not available' and the extension path explained (user key, explicit approval, 'estimated' label)",
+        "no volume is estimated, guessed, or obtained from any scraping or non-configured API"
+      ]
+    }
+  ]
+}

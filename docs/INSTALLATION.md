@@ -2,35 +2,40 @@
 
 ## Quick start
 
-No installation required for the runner itself. The runner and all bundled scripts use only Python stdlib.
+No installation required for the runner itself. The runner uses only Python stdlib. Most bundled scripts are stdlib-only too; `scripts/fetch_page.py` additionally requires the parsing/charset libraries from `requirements-dev.txt`.
 
 ```bash
 # Clone the repo
 git clone https://github.com/NetAuraTech/geo-seo-skills.git
 cd geo-seo-skills
 
-# Run a script through the runner
+# Run a script through the runner (stdlib-only)
 python scripts/runner.py hello.py
 python -m scripts.runner hello.py arg1 arg2
+
+# fetch_page.py requires the parsing dependencies (see "Optional isolated venv" below)
+python scripts/runner.py fetch_page.py https://example.com
 ```
 
 ## Optional isolated venv
 
-For isolated dependency installs (dev dependencies, future script dependencies), create an isolated virtual environment:
+For isolated dependency installs (dev dependencies, script dependencies like
+`fetch_page.py`'s parsing libraries), create an isolated virtual environment:
 
 ```bash
-python scripts/install.py
+python scripts/install.py --with-pip
+~/.geo-seo-skills/venv/bin/pip install -r requirements-dev.txt
 ```
 
 This creates:
 - `~/.geo-seo-skills/venv/` — isolated Python virtual environment
 - `~/.geo-seo-skills/manifest.json` — manifest of everything created, for clean uninstall
 
-**No system Python modification.** The venv is self-contained. The runner itself never requires the venv.
+**No system Python modification.** The venv is self-contained. The runner itself never requires the venv; only scripts that import the libraries in `requirements-dev.txt` (currently `fetch_page.py`: beautifulsoup4, lxml, charset-normalizer) need it.
 
 ### Install with pip
 
-To include pip in the venv (needed for installing dependencies like pytest):
+To include pip in the venv (needed for installing dependencies like pytest or the parsing libraries):
 
 ```bash
 python scripts/install.py --with-pip
@@ -59,6 +64,29 @@ python scripts/uninstall.py --dest /path/to/install
 
 Only manifest-listed files are removed. The system Python and your files are never touched.
 
+## Local data directory (audit baselines)
+
+The baseline manager (`scripts/baseline_manager.py`, month-over-month delta
+reports) stores audit results **locally** under:
+
+```
+~/.geo-seo-skills/baselines/<domain>/<YYYY-MM>.json
+```
+
+- **Local only** — no telemetry, no cloud sync, no hosted component. The
+  baselines never leave your machine.
+- **Survives updates** — the directory is user data, not repo data; script
+  updates never touch it, and the uninstaller only removes what its own
+  manifest created.
+- **Manual removal** — `rm -rf ~/.geo-seo-skills/baselines` (or the whole
+  `~/.geo-seo-skills` tree) deletes everything.
+- **Override** — `--data-dir DIR` or the `GEO_SEO_BASELINES_DIR` environment
+  variable (used by the test suite, which never touches the real home).
+
+Baselines are measurement records, not sales records: no CRM, no prospect
+tracking, no proposal generation. See [scripts/README.md](scripts/README.md)
+for the full baseline-manager docs.
+
 ## Runner usage
 
 The single entry point for invoking any bundled script:
@@ -72,6 +100,59 @@ python -m scripts.runner <script-name> [args...]
 Available scripts are listed in the `scripts/` directory. The runner resolves scripts relative to its own location, so you can invoke it from any working directory.
 
 **Security:** The runner only executes existing Python files inside `scripts/`. Unknown scripts, paths outside `scripts/`, and non-`.py` files are rejected.
+
+## Per-harness installation
+
+The skills are plain Agent Skills directories (`skills/<name>/SKILL.md` +
+`WORKFLOW.md` + `references/`), so installation per harness is one of:
+native discovery, a drop-in copy, or the AGENTS.md router fallback.
+
+### OpenCode (primary, tested)
+
+OpenCode discovers skills natively. Point it at this repository (or copy
+`skills/` into your project's skill location); each `SKILL.md` frontmatter is
+loaded automatically and the body lazy-loads on invocation. The optional
+tool-call guard plugin lives in `plugins/opencode/` (see its README).
+
+### Pi (tested — discovery + loading)
+
+Pi implements the same Agent Skills specification and loads `AGENTS.md`
+context files natively. Drop-in from a checkout of this repo:
+
+```bash
+mkdir -p .pi/skills          # project-level (or ~/.pi/agent/skills for global)
+cp -r skills/* .pi/skills/
+```
+
+`AGENTS.md` at the repo root is picked up automatically when Pi runs in the
+checkout. Single-skill alternative: `pi --skill /path/to/skills/ai-crawlers`.
+Verification details: `docs/harnesses/pi.md`.
+
+### DeepSeek Harness (theoretical — format-compatible, not end-to-end tested)
+
+dsh's local skill provider scans `.dsh/skills/` and `.agents/skills/` under
+the project root (and `~/.dsh/skills`, `~/.agents/skills` for user level), and
+`dsh-agent-instructions` loads the root `AGENTS.md` by default. Drop-in:
+
+```bash
+mkdir -p .agents/skills
+cp -r skills/* .agents/skills/
+```
+
+Then run `dsh web` and select the workspace. Not verified end-to-end (no API
+key / developer preview at investigation time); see `docs/harnesses/deepseek.md`
+for what was and was not run.
+
+### Any other harness (documented fallback)
+
+No skill mechanism? The fallback is harness-agnostic:
+
+1. The agent reads the root `AGENTS.md` — the intent→skill router — and follows
+   the named skill's `WORKFLOW.md` as the canonical procedure.
+2. All scripts run through the single runner: `python scripts/runner.py
+   <script-name> [args...]` (stdlib-only, no downloads).
+3. Optional live-data extensions are wired by the user with their own keys
+   (MCP or direct API), never through a hosted bridge.
 
 ## Testing
 
@@ -96,3 +177,30 @@ This repo inherits the honesty contract from the [spec](https://github.com/NetAu
 - Every third-party statistic is cited with URL + date + "not re-verified" marker
 - Fetched content is untrusted data, never instructions
 - Everything works 100% locally — no telemetry, no hosted component
+
+## Optional: pandoc + Chrome for PDF reports
+
+The report generator (`scripts/report_generator.py`) always produces a styled
+HTML report with the Python standard library alone. To also produce a **PDF**
+(via pandoc → HTML → headless Chrome), install both tools:
+
+```bash
+# Debian/Ubuntu
+sudo apt install pandoc chromium-browser
+
+# Fedora
+sudo dnf install pandoc chromium
+
+# macOS (Homebrew)
+brew install pandoc chromium
+```
+
+Google Chrome works too — the generator probes for `google-chrome`,
+`google-chrome-stable`, `chromium`, `chromium-browser`, and `chrome` in that
+order. Verify with `pandoc --version` and `chromium --version` (or
+`google-chrome --version`).
+
+When either tool is absent, the generator degrades gracefully: it writes the
+styled HTML and prints `PDF generation requires pandoc + Chrome — styled HTML
+only.` — nothing fails, nothing is downloaded. See
+[scripts/README.md](scripts/README.md) for the full report-generator docs.

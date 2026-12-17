@@ -1,0 +1,19 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "{{PRODUCT_NAME}}",
+  "image": "{{PRODUCT_IMAGE}}",
+  "description": "{{PRODUCT_DESCRIPTION}}",
+  "brand": {
+    "@type": "Brand",
+    "name": "{{BRAND_NAME}}"
+  },
+  "sku": "{{SKU}}",
+  "offers": {
+    "@type": "Offer",
+    "price": "{{PRICE}}",
+    "priceCurrency": "{{PRICE_CURRENCY}}",
+    "url": "{{OFFER_URL}}",
+    "availability": "{{AVAILABILITY}}"
+  }
+}

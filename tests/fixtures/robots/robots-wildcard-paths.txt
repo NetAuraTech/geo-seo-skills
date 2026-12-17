@@ -1,0 +1,10 @@
+# Wildcard characters inside rule paths (RFC 9309 §2.2.2).
+User-agent: GPTBot
+Disallow: /tmp/*
+Allow: /tmp/public/
+
+User-agent: ClaudeBot
+Disallow: /*-preview
+
+User-agent: *
+Disallow:

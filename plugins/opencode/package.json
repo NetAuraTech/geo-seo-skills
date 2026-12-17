@@ -1,0 +1,17 @@
+{
+  "name": "geo-seo-opencode-guards",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode tool-call guard plugin for the GEO+SEO skills spec (issue #32). Tests run via Node 22 type-stripping: node --experimental-strip-types --test guards.test.ts",
+  "scripts": {
+    "test": "node --experimental-strip-types --test guards.test.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "typecheck:contract": "tsc -p tsconfig.contract.json"
+  },
+  "devDependencies": {
+    "@opencode-ai/plugin": "1.19.6",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}

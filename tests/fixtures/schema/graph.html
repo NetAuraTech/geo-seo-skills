@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JSON-LD @graph fixture (schema_validator)</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "Graph Org",
+      "url": "https://example.com/"
+    },
+    {
+      "@type": "WebSite",
+      "name": "Graph Site",
+      "url": "https://example.com/"
+    },
+    {
+      "@type": "Article",
+      "headline": "Graph Article",
+      "author": {"@type": "Person", "name": "Nested Author"},
+      "datePublished": "2025-01-15"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+[
+  {"@type": "Person", "name": "List Person"},
+  {
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is this?", "acceptedAnswer": {"@type": "Answer", "text": "A fixture."}}
+    ]
+  }
+]
+</script>
+</head>
+<body>
+<h1>JSON-LD @graph fixture</h1>
+<p>One @graph block with three entities, one top-level list with two more.</p>
+</body>
+</html>

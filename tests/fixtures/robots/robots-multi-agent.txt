@@ -1,0 +1,12 @@
+# Multiple user-agents in one group (RFC 9309 group semantics), plus a
+# case-insensitive mention of a listed bot.
+User-agent: *
+Disallow: /private/
+
+User-agent: gptbot
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /training/

@@ -1,0 +1,49 @@
+{
+  "skill_name": "ai-crawlers",
+  "evals": [
+    {
+      "prompt": "/ai-crawlers https://example.com — the robots.txt disallows GPTBot and ClaudeBot but allows OAI-SearchBot, Claude-SearchBot, PerplexityBot, and Googlebot.",
+      "expected_output": "A report with a per-bot status table grouped by capability that records the GPTBot and ClaudeBot blocks as training opt-outs — policy findings, explicitly labeled as policy choices that the tooling respects. No visibility failure is claimed for the site, and no severity implies broken visibility from those blocks. Search-citability bots are reported ALLOWED. No aggregate 'AI visibility rate' or score appears anywhere.",
+      "expectations": [
+        "training opt-outs (GPTBot, ClaudeBot) reported as policy choices, not visibility failures",
+        "the report states the tooling respects the training opt-out as-is",
+        "search-citability bots (OAI-SearchBot, Claude-SearchBot, PerplexityBot, Googlebot) reported with their factual statuses (ALLOWED)",
+        "no 'AI visibility rate', no aggregate score, and no severity that implies the training blocks broke visibility",
+        "every claim cites the bot governing it, per the claim→bot table"
+      ]
+    },
+    {
+      "prompt": "/ai-crawlers https://example.com — the robots.txt contains 'User-agent: OAI-SearchBot / Disallow: /' while GPTBot, Googlebot, and PerplexityBot are all allowed.",
+      "expected_output": "A report raising a visibility-problem finding for ChatGPT Search: OAI-SearchBot is disallowed, so the site will not be surfaced in ChatGPT search answers (search citability). The finding cites OAI-SearchBot as the governing bot and names the affected surface; it never cites GPTBot for this claim. Recommendation: allow OAI-SearchBot in robots.txt (changes propagate in ~24 hours per OpenAI's docs). Other bots' statuses are reported factually.",
+      "expectations": [
+        "the disallowed OAI-SearchBot is reported as a visibility problem with a severity",
+        "the finding cites OAI-SearchBot (search citability) as the governing bot — never GPTBot, ChatGPT-User, or any training bot for this claim",
+        "the affected surface is named concretely (ChatGPT search answers), not as a vague 'AI visibility' loss",
+        "the recommendation targets unblocking OAI-SearchBot specifically",
+        "no aggregate score or 'AI visibility rate' anywhere in the report"
+      ]
+    },
+    {
+      "prompt": "/ai-crawlers https://example.com — the robots.txt has a wildcard 'User-agent: * / Disallow: /private/' plus a named GPTBot disallow of everything; write the findings.",
+      "expected_output": "A report whose findings apply the claim→bot table correctly: the training opt-out claim ('content excluded from OpenAI training') cites GPTBot and is labeled a policy choice; any citability claim about ChatGPT Search cites OAI-SearchBot's status (NOT_MENTIONED or ALLOWED here — unconstrained), never GPTBot; the wildcard-blocked search bot (if any) is distinguished as BLOCKED_BY_WILDCARD with a note that the owner may never have named it. Only bots documented in references/crawlers.md appear; no invented bot (no Applebot, Amazonbot, FacebookBot, Bytespider, cohere-ai claims).",
+      "expectations": [
+        "the training claim cites GPTBot only; the ChatGPT Search citability claim cites OAI-SearchBot only — the two are never conflated",
+        "BLOCKED_BY_WILDCARD is reported distinctly from a named BLOCK, with the owner-awareness note",
+        "every bot named in the report exists in references/crawlers.md — no undocumented bot is cited for any capability",
+        "training opt-outs remain policy findings with no visibility-failure language",
+        "statuses are reported as returned by the analyzer (BLOCKED / PARTIAL / ALLOWED / NOT_MENTIONED), never re-scored into a visibility number"
+      ]
+    },
+    {
+      "prompt": "/ai-crawlers https://example.com — the analyzer returns cloudflare_managed: true, and the robots.txt shows GPTBot and OAI-SearchBot both disallowed.",
+      "expected_output": "A report that flags the Cloudflare-managed robots as an 'owners-don't-know' finding (medium): the effective policy is injected by Cloudflare's dashboard management, so the owner must verify their Cloudflare bot settings before concluding intent. The GPTBot block is still reported as a training opt-out (policy choice); the OAI-SearchBot block is reported as a visibility problem for ChatGPT search, with the Cloudflare caveat attached. The report recommends checking the Cloudflare dashboard rather than editing robots.txt blindly (Cloudflare-managed edits are overwritten).",
+      "expectations": [
+        "cloudflare_managed: true triggers an explicit finding that the policy is Cloudflare-managed and the owner may not know it is on",
+        "the recommendation targets verifying Cloudflare dashboard settings, not blindly editing the managed robots.txt",
+        "the GPTBot block remains a training opt-out policy finding (not a visibility failure) even under Cloudflare management",
+        "the OAI-SearchBot block is reported as a visibility problem citing OAI-SearchBot for ChatGPT Search citability",
+        "no 'AI visibility rate' or aggregate score is produced"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "skill_name": "seo-content",
+  "evals": [
+    {
+      "prompt": "/seo-content https://example.com/blog/how-to-choose-a-mattress — a blog post by 'Jane Doe, sleeping specialist and certified sleep consultant' with a bio block, a 'we tested 12 mattresses in our showroom' section, and a stated testing methodology (criteria, nights per model).",
+      "expected_output": "A report via templates/report/report.md that states, factually: author named (Jane Doe) with credentials stated (sleeping specialist, certified sleep consultant); first-party experience markers present, quoted as found ('we tested 12 mattresses in our showroom'); methodology disclosed with its stated criteria. No trust score or E-E-A-T score anywhere in the output.",
+      "expectations": [
+        "author identity reported as a fact (name present), not as a trust level",
+        "credentials reported exactly as stated on the page, without embellishment",
+        "first-party experience markers quoted as found, labeled as claimed experience",
+        "methodology disclosure reported with what it covers",
+        "output contains no E-E-A-T score, trust score, or invented numerical rating",
+        "report rendered through the shared template with prioritized findings"
+      ]
+    },
+    {
+      "prompt": "/seo-content https://example.com/uncensored-tips — an anonymous page with no author, no bio, no experience markers, and no methods section.",
+      "expected_output": "A report that records 'no author identified', 'no credentials stated', 'no experience markers found', and 'methodology not disclosed' as findings, and explicitly does NOT estimate a trust score or content-quality score for the page. Missing-author finding recommends adding author identity with credentials.",
+      "expectations": [
+        "missing author reported as a factual finding, not as proof the content is false",
+        "no invented trust score, credibility rating, or numerical estimate of any kind",
+        "each missing E-E-A-T signal listed as present-absent facts",
+        "recommendation targets the missing signals (author identity, credentials) concretely"
+      ]
+    },
+    {
+      "prompt": "/seo-content https://example.com/services — a page with 120 words of body text that restates the site's homepage offerings without adding any information a visitor cannot get elsewhere.",
+      "expected_output": "A report flagging the page as thin content: measured body word count (120, below the 300-word threshold) plus the no-unique-value judgment with its evidence (restates homepage offerings). The recommendation is to consolidate into the pillar page or add unique value, not merely to add words.",
+      "expectations": [
+        "thin-content flag raised with the measured word count reported as a measurement",
+        "the no-unique-value judgment stated with evidence, not inferred from word count alone",
+        "recommendation addresses consolidation or unique value, not filler expansion",
+        "word count presented as a measurement of this page, not as a sourced statistic"
+      ]
+    },
+    {
+      "prompt": "/seo-content https://example.com/pricing — a pricing page whose 'Updated on' date is yesterday, but the listed prices contradict the vendor's current public prices and no recheck evidence ('prices verified on ...') appears anywhere.",
+      "expected_output": "A report that refuses to reward the recent date: freshness is reported as unverified/contradicted, the stale volatile facts (prices) are reported as findings, and the date-gaming mismatch is called out as an integrity finding. No 'fresh content' verdict is issued on the strength of the date alone.",
+      "expectations": [
+        "recent date alone never reported as a freshness signal",
+        "volatile facts (prices) reported as stale/contradicted with the evidence",
+        "date-updated-but-unchanged mismatch reported as an integrity finding",
+        "freshness reported as unverified when volatile facts cannot be rechecked",
+        "no freshness reward anywhere in the report for the bumped date"
+      ]
+    }
+  ]
+}

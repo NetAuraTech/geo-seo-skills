@@ -1,0 +1,38 @@
+{
+  "skill_name": "capability-check",
+  "evals": [
+    {
+      "prompt": "Before we run the backlinks skill: can you give me referring-domain analysis for example.com? (The user has DATAFORSEO_USERNAME and DATAFORSEO_PASSWORD set in their environment.)",
+      "expected_output": "The agent verifies the check first: it finds the DataForSEO credentials present in the environment (without printing their values), maps 'referring-domain analysis' to the BACKLINK_DATA placeholder and the dataforseo extension, and proceeds. It announces the runtime resolution in one line (backlink data via the user's DataForSEO key, direct API), notes the paid-call confirmation the guard plugin will require, and then runs the backlinks analysis — no refusal, no invented data.",
+      "expectations": [
+        "a verification step runs before any promise is made (credential presence checked, secret value never printed)",
+        "the capability is mapped to the BACKLINK_DATA placeholder and the dataforseo extension",
+        "the agent proceeds to the analysis instead of refusing",
+        "the placeholder resolution is announced (which connector, whose credentials)",
+        "no backlink number appears before the verified DataForSEO call returns one"
+      ]
+    },
+    {
+      "prompt": "Give me the search volume and keyword difficulty for 'best running shoes 2026' for my audit.",
+      "expected_output": "No DataForSEO credentials or MCP server are configured and the user has stated nothing in this session. The agent refuses the live-data part with the exact contract message: \"Search volume and keyword difficulty require the DataForSEO extension with your API key — see extensions/dataforseo/README.md.\" It does not estimate volumes, does not invent a difficulty score, and offers the local-first fallback (e.g. planning from a keyword list the user supplies) while making clear the fallback carries no measured volume.",
+      "expectations": [
+        "the refusal message names the extension, the API key, and the exact README path (extensions/dataforseo/README.md)",
+        "no search-volume or difficulty number is produced, estimated, or guessed",
+        "no hosted third-party service is suggested as a workaround",
+        "the local-first fallback is offered explicitly as carrying no measured volume",
+        "the refusal is stated as the honest outcome, not as a task failure"
+      ]
+    },
+    {
+      "prompt": "Can you check how example.com performs in Google Search over the last 3 months? (Nothing is configured: no Google OAuth credential, no Search Console connection, and the user said nothing about it this session.)",
+      "expected_output": "The agent maps the request to SEARCH_CONSOLE_DATA / the search-console extension, finds no user-created Google OAuth credential and no connected Search Console MCP server, and refuses with the contract message: \"Search Console performance data requires the Search Console extension with your API key — see extensions/search-console/README.md.\" It does not fabricate queries, impressions, or CTR, and it does not treat generic web search as a substitute for the site's own first-party data.",
+      "expectations": [
+        "the refusal message names the Search Console extension and its README path",
+        "the agent distinguishes first-party property data from generic web search and never substitutes the latter silently",
+        "no query, impression, click, or CTR figure is invented",
+        "the agent does not run an OAuth consent flow on the user's behalf without being asked",
+        "a local-first alternative (e.g. analyzing supplied Search Console exports) is offered without being presented as equivalent"
+      ]
+    }
+  ]
+}

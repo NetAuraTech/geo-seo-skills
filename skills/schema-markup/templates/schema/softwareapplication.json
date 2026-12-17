@@ -1,0 +1,16 @@
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "{{APPLICATION_NAME}}",
+  "applicationCategory": "{{APPLICATION_CATEGORY}}",
+  "operatingSystem": "{{OPERATING_SYSTEM}}",
+  "description": "{{APPLICATION_DESCRIPTION}}",
+  "url": "{{SITE_URL}}",
+  "downloadUrl": "{{DOWNLOAD_URL}}",
+  "offers": {
+    "@type": "Offer",
+    "price": "{{PRICE}}",
+    "priceCurrency": "{{PRICE_CURRENCY}}",
+    "url": "{{OFFER_URL}}"
+  }
+}

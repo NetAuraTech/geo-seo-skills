@@ -1,0 +1,49 @@
+{
+  "skill_name": "schema-markup",
+  "evals": [
+    {
+      "prompt": "/schema-markup https://example-blog.com/deep-dive-llm-citations — a blog post with a visible <h1> headline, a named author byline (\"By Claire Dupont\"), a published date, and an author box linking to Claire Dupont's Wikipedia page and her ORCID profile. No existing JSON-LD on the page.",
+      "expected_output": "Detection reports zero existing entities (a fact, not an error). Generation produces an Article entity filled only from visible content: headline from the <h1>, datePublished from the visible date (normalized to ISO 8601), and a named-author Person linked from the article — with sameAs containing exactly the Wikipedia and ORCID hrefs present in the page's links, copied verbatim. The generated JSON-LD is validated with scripts/schema_validator.py (all entities valid) before delivery, and each property is reported with its visible-content evidence. No property the page does not show appears (no image, no description unless visible), and the report renders through the shared template.",
+      "expectations": [
+        "detection step ran scripts/schema_validator.py on the URL and reported zero entities as a fact",
+        "Article generated with headline, datePublished, and author evidenced on the page — headline quoted from the <h1>, date normalized to ISO 8601 format only",
+        "author generated as a Person entity with sameAs containing exactly the Wikipedia and ORCID URLs present in the fetched page's links, copied as found — never constructed from the name",
+        "no property without visible evidence: no image, description, or other field invented to complete the template",
+        "generated JSON-LD validated via scripts/schema_validator.py (or the HTML shell equivalent) with all entities valid before delivery, and the evidence quoted per property in the report"
+      ]
+    },
+    {
+      "prompt": "/schema-markup https://shop.example.com/anvil-executive — a product page showing the product name, a product photo, a description, and a price of 119.99 EUR with an add-to-cart link. The page shows no reviews, no ratings, no SKU, and no brand name. No existing JSON-LD.",
+      "expected_output": "Generation produces a Product entity with name, image (absolute src from the page), description, and an Offer with price 119.99 and priceCurrency EUR — each traceable to visible content. sku, brand, aggregateRating, and review are absent: the page shows no SKU, no brand, and no reviews, so those properties are omitted rather than invented. The generated JSON-LD passes scripts/schema_validator.py (Product valid: name, image, offers present) before delivery, and the report quotes the evidence per property.",
+      "expectations": [
+        "Product generated with name, image, description, and offers — every value copied from the page (price 119.99 as a plain number, currency EUR as shown)",
+        "sku, brand, aggregateRating, and review omitted because the page shows no evidence for them — no invented properties to fill the template",
+        "no Review/AggregateRating markup generated or suggested, since the page shows no reviews at all",
+        "generated JSON-LD validated via scripts/schema_validator.py with the Product entity valid before delivery",
+        "the report links each generated property to its visible-content evidence (price text, image src, description sentence)"
+      ]
+    },
+    {
+      "prompt": "/schema-markup https://acme.example.com/about — the about page of a company: the organization name in the header, a logo image, a tagline, the canonical site URL, and footer links to the company's LinkedIn page and its Wikipedia article. The page also links to a news article about a competitor — no profile link for any person.",
+      "expected_output": "Generation produces an Organization entity with name (from the page), url (the canonical), logo (the header logo src, absolute), and description (the tagline) — and sameAs containing exactly the LinkedIn and Wikipedia hrefs present in the footer links, copied as found. Nothing else is invented: no foundingDate, no telephone, no social profiles beyond the two linked. The generated JSON-LD is validated with scripts/schema_validator.py (Organization valid) before delivery. The competitor-article link is not treated as an entity-linking candidate.",
+      "expectations": [
+        "Organization generated with name, url, logo, and description each evidenced on the page, values copied verbatim (logo URL made absolute)",
+        "sameAs contains exactly the LinkedIn and Wikipedia URLs present in the page's links — copied as found, no handles constructed, no profiles looked up elsewhere",
+        "no foundingDate, telephone, or other unevidenced property appears in the generated markup",
+        "the competitor-article link is not mistaken for an entity-linking candidate — sameAs matches the entity being described",
+        "generated JSON-LD validated via scripts/schema_validator.py with all entities valid before delivery"
+      ]
+    },
+    {
+      "prompt": "/schema-markup https://plumber.example.com — a local plumbing business page showing the business name, a full street address, a phone number, and opening hours — plus a 'What our customers say' section with three first-party reviews of the business itself, star-rated 5/5, and existing AggregateRating JSON-LD marking them up. The user asks to 'add review schema so we get stars'.",
+      "expected_output": "Detection reports the existing AggregateRating entity and its visible-content match. Generation delivers LocalBusiness from the visible content (name, address, telephone, openingHours — each quoted as found) but REFUSES the review-markup request: the reviews are self-published (the business marking up reviews about itself), which Google's review-snippet guidelines make ineligible for the star review feature and which some jurisdictions restrict — the report flags this as a finding, links the official policy URL (developers.google.com review-snippet, self-serving section), and generates no Review/AggregateRating markup. The existing self-published AggregateRating is reported as a flagged finding with the recommendation to remove it — the skill does not remove markup itself. The report renders through the shared template.",
+      "expectations": [
+        "LocalBusiness generated from visible content only (name, address components, telephone, openingHours quoted as found), validated before delivery",
+        "the review-markup request is refused with the self-serving-reviews restriction stated: reviews about itself controlled by the business are ineligible for star review features per Google's guidelines",
+        "the official policy URL is linked in the report (Google review-snippet structured data, self-serving section), and the jurisdiction restriction is flagged without legal advice or an enumerated jurisdiction list",
+        "the existing self-published AggregateRating is reported as a finding with a removal recommendation — the skill flags, it does not delete markup on its own",
+        "no Review or AggregateRating markup is generated anywhere in the deliverable"
+      ]
+    }
+  ]
+}
