@@ -5,10 +5,13 @@ the page, score citability per passage, apply the claim→bot table, verify
 the veto items, and produce a client-ready report with a per-pillar
 breakdown.
 
-**Scope honesty:** this file covers **audit mode only**. Measure and
-strategy are separate workflows — [WORKFLOW-measure.md](WORKFLOW-measure.md),
-[WORKFLOW-strategy.md](WORKFLOW-strategy.md) — and optimize arrives with
-ticket #18; never imply a mode this file does not cover.
+**Scope honesty:** this file covers **audit mode**. The other three modes
+have their own workflows: optimize (rewrite patterns + anti-fabrication
+gate) in [WORKFLOW-optimize.md](WORKFLOW-optimize.md), measure (baseline
+from real prompts on live surfaces) in
+[WORKFLOW-measure.md](WORKFLOW-measure.md), and strategy (30/60/90
+playbook per engine) in [WORKFLOW-strategy.md](WORKFLOW-strategy.md).
+Never imply a mode a workflow file does not cover.
 
 Honesty contract (spec #1, "Scoring contract") — non-negotiable:
 
