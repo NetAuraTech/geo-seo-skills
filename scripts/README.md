@@ -15,6 +15,73 @@ The runner is stdlib-only and never downloads anything. See `docs/INSTALLATION.m
 - **render_report.py** — render a JSON audit report into Markdown
 - **report_generator.py** — generate a styled HTML + PDF report from a Markdown report
 - **cwv_checker.py** — Core Web Vitals checker with CrUX field data and Lighthouse fallback
+- **baseline_manager.py** — store audit baselines locally and compare months (delta reports)
+
+## Baseline manager (`baseline_manager.py`)
+
+Stores audit results locally and generates **monthly delta reports** between
+stored baselines: score change (↑/↓/=), resolved findings, detected
+regressions, and pages added/removed.
+
+### Usage
+
+```bash
+python scripts/runner.py baseline_manager.py save --domain <domain> --audit <audit.json>
+python scripts/runner.py baseline_manager.py delta --domain <domain> [--from <YYYY-MM>] [--to <YYYY-MM>]
+python scripts/runner.py baseline_manager.py list --domain <domain>
+```
+
+All commands print JSON on stdout. `save` stores the audit under the data
+directory (see below); `delta` compares two stored months (defaults to the
+last two); `list` shows the stored months and their run summaries.
+
+### Storage layout
+
+```
+~/.geo-seo-skills/baselines/<domain>/<YYYY-MM>.json
+```
+
+Each month file carries a `runs` array — multiple audits in one month are all
+kept, and the latest run of the month is the one delta reports compare.
+
+### The data directory (local, no cloud sync, manual removal)
+
+- **Local only.** Baselines live under `~/.geo-seo-skills/baselines/` and
+  nowhere else. There is no telemetry, no cloud sync, no hosted component —
+  the data never leaves your machine.
+- **Survives updates.** The directory is user data, not repo data: skill and
+  script updates never touch it.
+- **Manual removal.** Delete the directory when you want it gone:
+  `rm -rf ~/.geo-seo-skills/baselines` (or the whole `~/.geo-seo-skills`
+  tree). The uninstaller (`scripts/uninstall.py`) only removes what its own
+  manifest created and never touches baselines.
+- **Override for tests/CI.** `--data-dir DIR` or the `GEO_SEO_BASELINES_DIR`
+  environment variable point the manager at a different directory (the test
+  suite always uses a temp dir — it never touches the real home).
+
+### Explicitly out of scope
+
+No CRM, no prospect tracking, no proposal generation. Baselines are
+measurement records for like-for-like comparison — never sales records.
+
+### Honesty contract (like-for-like deltas)
+
+The delta report follows the measure protocol's comparison rules
+(`skills/geo-optimizer/references/measure-protocol.md`):
+
+- **A score is never estimated.** When either compared period omitted its
+  overall score (required checks unverified), the score change is reported
+  as `"omitted"` — no number is printed or inferred.
+- **Findings are matched by their stable id**, pages by their exact URL.
+- **Coverage differences are disclosed, not judged.** The report states what
+  each period observed (coverage sets, unverified-check counts, dates) and
+  says plainly that a finding not re-run is a coverage difference, not proof
+  of a fix or a regression. A less-covered period never reads as a worse
+  period.
+- **Missing baselines are a clear error**, never an empty "no change" report.
+
+For more details, see the module docstring at the top of
+`scripts/baseline_manager.py`.
 
 ## Core Web Vitals checker (`cwv_checker.py`)
 

@@ -59,6 +59,29 @@ python scripts/uninstall.py --dest /path/to/install
 
 Only manifest-listed files are removed. The system Python and your files are never touched.
 
+## Local data directory (audit baselines)
+
+The baseline manager (`scripts/baseline_manager.py`, month-over-month delta
+reports) stores audit results **locally** under:
+
+```
+~/.geo-seo-skills/baselines/<domain>/<YYYY-MM>.json
+```
+
+- **Local only** — no telemetry, no cloud sync, no hosted component. The
+  baselines never leave your machine.
+- **Survives updates** — the directory is user data, not repo data; script
+  updates never touch it, and the uninstaller only removes what its own
+  manifest created.
+- **Manual removal** — `rm -rf ~/.geo-seo-skills/baselines` (or the whole
+  `~/.geo-seo-skills` tree) deletes everything.
+- **Override** — `--data-dir DIR` or the `GEO_SEO_BASELINES_DIR` environment
+  variable (used by the test suite, which never touches the real home).
+
+Baselines are measurement records, not sales records: no CRM, no prospect
+tracking, no proposal generation. See [scripts/README.md](scripts/README.md)
+for the full baseline-manager docs.
+
 ## Runner usage
 
 The single entry point for invoking any bundled script:

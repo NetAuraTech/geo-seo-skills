@@ -39,6 +39,15 @@ Optional isolated venv + manifest-based uninstall: see [docs/INSTALLATION.md](do
 - [SECURITY.md](SECURITY.md) — security policy: untrusted data, anti-gaming refusal, no telemetry, how to report a vulnerability.
 - [docs/adr/0001-architecture.md](docs/adr/0001-architecture.md) — first architecture decision record (skills/scripts/plugins/extensions layout, why thin entry points, why local-first).
 
+### Local data directory
+
+Audit baselines (month-over-month delta reports) are stored **locally** under
+`~/.geo-seo-skills/baselines/<domain>/<YYYY-MM>.json` — no telemetry, no
+cloud sync, no hosted component; removal is manual (`rm -rf
+~/.geo-seo-skills/baselines`). See [scripts/README.md](scripts/README.md) for
+the baseline manager docs. The directory is user data: script updates never
+touch it, and the uninstaller never removes it.
+
 ## Inspired by
 
 This project contains no copied code or prose from the projects below — every workflow and script is rewritten from primary sources (operators' official documentation, published research). Their ideas shaped our design, and we credit them:
