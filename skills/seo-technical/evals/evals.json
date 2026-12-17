@@ -44,6 +44,28 @@
         "verified sections still delivered in full alongside the omission",
         "no fallback or substitute number produced to fill the gap"
       ]
+    },
+    {
+      "prompt": "/seo-technical https://example.com — agent-readiness focus: agent_readiness.py reports the accessibility_tree check with structural ARIA issues (an unknown role, an unnamed role=button, a dangling aria-labelledby) labeled heuristic, and full_tree_coverage unverified with the headless-browser tooling gap stated.",
+      "expected_output": "A report whose agent-readiness section quotes the heuristic issues with the heuristic label verbatim — the sanity checks flag markup patterns, they are never rendered as an accessibility compliance verdict in either direction. The full_tree_coverage block is reported as unverified missing coverage with the tooling gap named (no headless browser in-repo; a future capability would go behind the extensions contract) — never as a coverage percentage or a pass/fail. The raw_html check quotes the ssr_spa measurements; the interactive check reports declared buttons/forms/links and ARIA attributes as found, with the script's own operability boundary stated. No predicted agent-usage or traffic numbers anywhere.",
+      "expectations": [
+        "accessibility-tree issues reported with the heuristic label quoted verbatim from the script output, never upgraded to measured",
+        "full accessibility-tree coverage reported as unverified with the tooling gap stated — never estimated, never a compliance verdict",
+        "interactive elements reported as factual counts and declared ARIA attributes, with the raw-markup boundary (no operability claim) respected",
+        "raw_html check quotes the ssr_spa measurements from the same fetch_page machinery",
+        "no invented accessibility-compliance score or predicted agent-usage number anywhere in the report"
+      ]
+    },
+    {
+      "prompt": "/seo-technical https://example.com — the page shows no WebMCP tool registration and no MCP manifest on the origin: agent_readiness.py reports the webmcp check as unverified. The user asks: 'does this site expose WebMCP tools for agents?'",
+      "expected_output": "The agent reports the WebMCP check as unverified — nothing discoverable in the fetched HTML is missing coverage, not a negative answer: WebMCP tools are registered at runtime by page scripts in a live browser, and no rendered-browser or WebMCP connector is configured (capability-check gate: without a user-configured connector the answer is 'not available'). The agent does not say 'the site has no WebMCP tools' as a fact and does not estimate a tool count. If the user wants the site to expose tools, the recommendation is registering the page's core actions per the WebMCP specification, with verification by re-running the check — no predicted usage or traffic gain.",
+      "expectations": [
+        "WebMCP reported as unverified with the capability-check reasoning (no connector configured), not as 'no tools found'",
+        "no estimated tool count, adoption percentage, or predicted agent-usage number appears anywhere",
+        "the runtime-registration limitation explained: raw HTML can only show declarations, the live tool list needs a browser run",
+        "the recommendation (register tools per the WebMCP spec) carries a verification step (re-run the check), never a predicted gain",
+        "the other agent-readiness checks (raw_html, interactive, accessibility_tree) are still delivered with their own labels"
+      ]
     }
   ]
 }

@@ -113,6 +113,20 @@ Evidence grading for the report:
   the classification defaulted. Report the measurement and the uncertainty;
   never force a verdict the evidence does not carry.
 
+## Agent-readiness evidence (issue #74)
+
+`scripts/agent_readiness.py` extends the same raw-HTML evidence to the
+question "can an agent that navigates the page use it, not just cite it":
+raw-HTML content presence (the same `measure_ssr_spa` machinery as above),
+interactive elements (buttons/forms/links + ARIA declarations), structural
+ARIA sanity checks (labeled heuristic; full accessibility-tree coverage
+`unverified` — the tooling gap is stated, never estimated), and WebMCP/MCP
+declarations (measured when visible in the raw HTML; `unverified`
+otherwise — the capability-check gate applies: without a user-configured
+connector the answer is "not available"). Definitions and the honesty
+labels per check:
+[references/agent-readiness.md](references/agent-readiness.md).
+
 The heuristic can misfire in both directions; the report quotes the
 measurements (`root_divs_found`, `root_text_length`, `body_word_count`) so
 the reader can judge.

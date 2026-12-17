@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Unlabeled fixture (agent_readiness)</title>
+</head>
+<body>
+<main>
+  <h1>Unlabeled controls fixture</h1>
+  <p>This page carries the structural ARIA problems the heuristic sanity
+  checks look for: an unknown role, a button role with no name, a
+  dangling aria-labelledby reference, and an image with no alt or label.
+  The body text is substantial so the raw-HTML check still classifies the
+  page as server-rendered.</p>
+  <div role="foo-widget">Widget with an unknown ARIA role.</div>
+  <span role="button"></span>
+  <div aria-labelledby="missing-id">Labelled by an id that does not exist.</div>
+  <img src="/img/decoration.png">
+</main>
+</body>
+</html>

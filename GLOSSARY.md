@@ -24,6 +24,12 @@
   (measurements, file:line references, quoted source), not vibes.
 - **AI-crawler analysis**: auditing how AI crawlers/bots (GPTBot, ClaudeBot, PerplexityBot…)
   can access and use the site — robots.txt, user-agent handling, render path.
+- **Agent-readiness**: whether a site is usable by an AI agent that actually navigates and
+  actuates it — not just citable by a generative engine. Four checks with honesty labels:
+  raw-HTML content presence (measured), interactive elements (measured counts + declared
+  ARIA), structural ARIA sanity (heuristic; full accessibility-tree coverage unverified
+  without a headless browser), WebMCP declarations (measured when discoverable, otherwise
+  unverified — never estimated). See `skills/seo-technical/references/agent-readiness.md`.
 - **Citability scoring**: rating how easily a passage can be quoted/summarized by a
   generative engine (structure, self-contained claims, entity clarity).
 - **Schema generation**: producing structured-data markup (JSON-LD) that improves machine

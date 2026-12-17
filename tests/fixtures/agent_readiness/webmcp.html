@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WebMCP fixture (agent_readiness)</title>
+</head>
+<body>
+<main>
+  <h1>WebMCP fixture page</h1>
+  <p>This page declares WebMCP tool registrations inline (the imperative
+  window.toolManager.registerTool API from the W3C WebMCP explainer) and a
+  link to its MCP server manifest. The registrations are declarations in
+  the raw HTML — the live tool list only exists after a browser run.</p>
+</main>
+<link rel="mcp-server" href="/.well-known/mcp.json">
+<script>
+await window.toolManager.registerTool({
+  name: "search-products",
+  naturalLanguageProperties: {
+    description: "Searches the product catalog by keyword.",
+    inputSchema: {
+      type: "object",
+      properties: { query: { type: "string", description: "Search keywords." } },
+      required: ["query"]
+    }
+  },
+  async execute({ query }) {
+    return { content: [{ type: "text", text: "results for " + query }] };
+  }
+});
+</script>
+</body>
+</html>

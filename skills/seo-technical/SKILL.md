@@ -1,6 +1,6 @@
 ---
 name: seo-technical
-description: Technical SEO audit of a site or URL — robots.txt per-bot status, indexation (meta robots, X-Robots-Tag, canonicals), redirect chains and loops, SSR/SPA detection, Core Web Vitals, sitemap validity and freshness — ending in a prioritized findings report. Use when asked to audit crawlability, indexation, or the technical health of a site.
+description: Technical SEO audit — robots.txt per-bot status, indexation, redirects, SSR/SPA, agent-readiness (raw HTML, interactive elements, ARIA, WebMCP), Core Web Vitals, sitemap — ending in a prioritized findings report. Use when asked to audit crawlability, indexation, technical health, or agent-readiness.
 ---
 
 # /seo-technical <url>
@@ -9,6 +9,8 @@ Full procedure: read and follow [WORKFLOW.md](WORKFLOW.md).
 
 - Check definitions, redirect heuristics, indexation rules:
   [references/technical-checks.md](references/technical-checks.md)
+- Agent-readiness checks (agentic browsing):
+  [references/agent-readiness.md](references/agent-readiness.md)
 - Report output: `templates/report/report.md` via `scripts/render_report.py`
 
 Honesty contract: every CWV number carries its source (CrUX field data or

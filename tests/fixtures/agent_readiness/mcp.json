@@ -1,0 +1,7 @@
+{
+  "name": "fixture-mcp-manifest",
+  "description": "MCP tool manifest fixture for agent_readiness tests.",
+  "tools": [
+    { "name": "lookup-order", "description": "Looks up an order by id." }
+  ]
+}
