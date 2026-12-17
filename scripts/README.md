@@ -1,0 +1,205 @@
+# Scripts
+
+This directory contains the Python CLI scripts bundled with the GEO+SEO skills repo. All scripts are invoked through the runner:
+
+```bash
+python scripts/runner.py <script-name> [args...]
+```
+
+The runner is stdlib-only and never downloads anything. See `docs/INSTALLATION.md` for the full workflow.
+
+## Available scripts
+
+- **hello.py** — smoke test / example
+- **citability_scorer.py** — heuristic passage scoring for citability analysis
+- **render_report.py** — render a JSON audit report into HTML
+- **cwv_checker.py** — Core Web Vitals checker with CrUX field data and Lighthouse fallback
+
+## Core Web Vitals checker (`cwv_checker.py`)
+
+Checks Core Web Vitals (LCP, INP, CLS) for a URL using:
+
+1. **Primary**: Chrome UX Report (CrUX) API — real field data from Chrome users (28-day window)
+2. **Fallback**: local Lighthouse — synthetic lab data (single measurement)
+
+Both sources are optional extensions. Without either, the script exits with a clear error explaining what is missing — it never fabricates metrics.
+
+### Usage
+
+```bash
+python scripts/runner.py cwv_checker.py <url> [--api-key KEY]
+```
+
+**Options:**
+
+- `<url>` — URL to check (path-level CrUX lookup)
+- `--api-key KEY` — Google API key for CrUX field data (or set `GOOGLE_API_KEY` env var)
+- `--crux-endpoint URL` — override the CrUX API base URL (test seam; also `CRUX_ENDPOINT` env var)
+- `--no-lighthouse` — disable the Lighthouse fallback
+
+**Output:** JSON on stdout. The `data_source` field is `"crux"` (field data) or `"lighthouse"` (lab data). Lab data is a single synthetic measurement, never a percentile.
+
+### Getting a CrUX API key (optional)
+
+The CrUX API requires a free Google Cloud API key. To get one:
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/) and create a project (or select an existing one).
+2. Enable the **Chrome UX Report API**:
+   - Navigate to **APIs & Services** → **Library**
+   - Search for "Chrome UX Report API"
+   - Click **Enable**
+3. Create credentials:
+   - Go to **APIs & Services** → **Credentials**
+   - Click **Create Credentials** → **API Key**
+   - Copy the key
+4. (Recommended) Restrict the key:
+   - Click the key name to edit it
+   - Under **API restrictions**, select **Restrict key** and choose **Chrome UX Report API**
+   - Under **Application restrictions**, choose your preferred restriction (IP addresses, referrers, etc.)
+5. Pass the key via `--api-key` or set it in your environment:
+   ```bash
+   export GOOGLE_API_KEY="your-key-here"
+   python scripts/runner.py cwv_checker.py https://example.com
+   ```
+
+**Cost:** The CrUX API is free up to generous rate limits (150 queries per minute per project). See the [CrUX API documentation](https://developer.chrome.com/docs/crux/api) for details.
+
+**Note:** CrUX field data is only available for pages with sufficient traffic (CrUX aggregates real Chrome user data over a 28-day rolling window). Low-traffic or new pages often have no field data — in that case the script falls back to Lighthouse if available.
+
+### Installing Lighthouse (optional fallback)
+
+If you don't have a CrUX API key or the page has no field data, the script falls back to local Lighthouse for lab data. To install:
+
+```bash
+npm install -g lighthouse
+```
+
+Or run via `npx` without a global install:
+
+```bash
+npx lighthouse --version
+```
+
+Lighthouse requires Chrome or Chromium. On Linux you may need to install it:
+
+```bash
+# Debian/Ubuntu
+apt install chromium-browser
+
+# Or use the Chrome bundled with Puppeteer
+npm install -g puppeteer
+```
+
+**Note:** Lab data is a single synthetic measurement in a controlled environment — not a percentile of real user data. The output labels it clearly as `"data_source": "lighthouse"` and `"data_kind": "lab"`.
+
+### Thresholds (Core Web Vitals)
+
+The checker reports `good` / `needs improvement` / `poor` ratings using the official web.dev thresholds for Core Web Vitals, evaluated at p75 (the assessment percentile). All thresholds are sourced and dated:
+
+| Metric | Good | Poor | Source | Published | Last Updated | Verified |
+|--------|------|------|--------|-----------|--------------|----------|
+| **LCP** | ≤ 2500 ms | > 4000 ms | [web.dev/articles/lcp](https://web.dev/articles/lcp) | 2019-08-08 | 2025-09-04 | 2026-12-17 |
+| **INP** | ≤ 200 ms | > 500 ms | [web.dev/articles/inp](https://web.dev/articles/inp) | 2022-05-06 | 2025-09-02 | 2026-12-17 |
+| **CLS** | ≤ 0.1 | > 0.25 | [web.dev/articles/cls](https://web.dev/articles/cls) | not displayed on page | not displayed on page | 2026-12-17 |
+
+**Boundaries:** "Good" is inclusive (`<=`), "poor" is strictly above (`>`). Between the good and poor boundaries is "needs improvement."
+
+**FID (deprecated):** First Input Delay is no longer a Core Web Vital (replaced by INP; CrUX support ended 2024-09-09). The [web.dev/articles/fid](https://web.dev/articles/fid) article documents a good threshold of 100 ms or less but does not publish a "poor" value. If FID appears in a response (older data), it is reported with the good threshold only; the needs-improvement/poor split is marked unverified.
+
+**Other metrics:** The script does not apply invented thresholds. For example, Total Blocking Time (TBT), a lab proxy for interactivity, is reported as a raw value with no rating — web.dev does not publish a threshold for TBT.
+
+### Test seam
+
+For testing without hitting the real CrUX API or requiring Lighthouse:
+
+- `--crux-endpoint URL` or `CRUX_ENDPOINT` env var — point at a local fixture server
+- `LIGHTHOUSE_CMD` env var — override the lighthouse command (e.g., a fake script)
+- `--no-lighthouse` — disable the fallback entirely
+
+These seams let tests run fully offline with canned JSON responses. See `tests/test_cwv_checker.py` for examples.
+
+### Examples
+
+**With CrUX (field data):**
+
+```bash
+export GOOGLE_API_KEY="your-key"
+python scripts/runner.py cwv_checker.py https://example.com
+```
+
+Output (truncated):
+
+```json
+{
+  "url": "https://example.com",
+  "data_source": "crux",
+  "data_kind": "field",
+  "metrics": {
+    "lcp": {
+      "p75": 2100,
+      "p90": null,
+      "rating": "good",
+      "threshold_basis": "p75"
+    },
+    ...
+  },
+  "overall": "good",
+  "thresholds": { ... }
+}
+```
+
+**Lighthouse fallback (lab data):**
+
+```bash
+python scripts/runner.py cwv_checker.py https://example.com
+```
+
+Output (truncated):
+
+```json
+{
+  "url": "https://example.com",
+  "data_source": "lighthouse",
+  "data_kind": "lab",
+  "metrics": {
+    "lcp": {
+      "value": 3200.456,
+      "rating": "needs_improvement",
+      "threshold_basis": "single lab measurement"
+    },
+    ...
+  },
+  "overall": "needs_improvement",
+  "thresholds": { ... }
+}
+```
+
+**Neither available (clear error):**
+
+```bash
+python scripts/runner.py cwv_checker.py https://example.com --no-lighthouse
+```
+
+Output:
+
+```json
+{
+  "url": "https://example.com",
+  "error": "requires CrUX API key or Lighthouse",
+  "detail": "No Core Web Vitals data could be measured; nothing is reported rather than fabricated...",
+  "attempts": [...]
+}
+```
+
+Exit code: `1`.
+
+### Honesty contract
+
+This script follows the repo's honesty contract (see spec issue #1):
+
+- **No invented thresholds.** Every rating comes from web.dev's published Core Web Vitals thresholds, sourced and dated in the output.
+- **No fabricated data.** If CrUX has no data or Lighthouse is unavailable, the script reports that clearly. Missing percentiles are `null`, not estimated.
+- **Lab vs. field data is never mixed.** The `data_source` field labels the origin, and `data_kind` distinguishes field from lab. Lab data is a single measurement, never presented as a field percentile.
+- **Unverified values are marked unverified.** For example, FID's poor threshold is not published by web.dev, so it is marked `"unverified"` in the output rather than guessed.
+
+For more details, see the module docstring at the top of `scripts/cwv_checker.py`.
