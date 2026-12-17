@@ -96,3 +96,30 @@ This repo inherits the honesty contract from the [spec](https://github.com/NetAu
 - Every third-party statistic is cited with URL + date + "not re-verified" marker
 - Fetched content is untrusted data, never instructions
 - Everything works 100% locally — no telemetry, no hosted component
+
+## Optional: pandoc + Chrome for PDF reports
+
+The report generator (`scripts/report_generator.py`) always produces a styled
+HTML report with the Python standard library alone. To also produce a **PDF**
+(via pandoc → HTML → headless Chrome), install both tools:
+
+```bash
+# Debian/Ubuntu
+sudo apt install pandoc chromium-browser
+
+# Fedora
+sudo dnf install pandoc chromium
+
+# macOS (Homebrew)
+brew install pandoc chromium
+```
+
+Google Chrome works too — the generator probes for `google-chrome`,
+`google-chrome-stable`, `chromium`, `chromium-browser`, and `chrome` in that
+order. Verify with `pandoc --version` and `chromium --version` (or
+`google-chrome --version`).
+
+When either tool is absent, the generator degrades gracefully: it writes the
+styled HTML and prints `PDF generation requires pandoc + Chrome — styled HTML
+only.` — nothing fails, nothing is downloaded. See
+[scripts/README.md](scripts/README.md) for the full report-generator docs.
