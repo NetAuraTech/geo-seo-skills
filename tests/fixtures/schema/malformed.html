@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Malformed JSON-LD fixture (schema_validator)</title>
+<script type="application/ld+json">
+{"@type": "Article", "headline": "broken",,,}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Fine Site",
+  "url": "https://example.com/"
+}
+</script>
+</head>
+<body>
+<h1>Malformed JSON-LD</h1>
+<p>First block is malformed JSON; second block is a valid WebSite.</p>
+</body>
+</html>

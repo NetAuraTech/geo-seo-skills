@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invalid Product fixture (schema_validator)</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": 12345,
+  "image": "not a url",
+  "offers": {"@type": "Offer", "price": "cheap"}
+}
+</script>
+</head>
+<body>
+<h1>Invalid Product</h1>
+</body>
+</html>
