@@ -1,6 +1,95 @@
 # Installation & Usage
 
-## Quick start
+## Harness-side install (recommended)
+
+Install once, then open **any** working repo: your harness discovers the
+skills from `~/.agents/skills/`, and the bundled runtime lives under
+`~/.agents/scripts/geo-seo-skills/`. Invoke a skill (`/geo-optimizer
+<url>`) and the agent executes the scripts itself, with the working repo's
+source available for fixes.
+
+Two commands (the `npx` step is your choice — nothing is downloaded by this
+repo's scripts):
+
+```bash
+# 1. Skills → ~/.agents/skills/ (skills.sh convention; the harness's native
+#    discovery picks them up from there)
+npx skills@latest add NetAuraTech/geo-seo-skills -a opencode
+
+# 2. Runtime → ~/.agents/scripts/geo-seo-skills/ (scripts/, templates/,
+#    extensions/, plugins/ + manifest). Also creates the isolated venv at
+#    ~/.geo-seo-skills/venv (skip --with-pip if you don't need it).
+python scripts/install.py --harness --with-pip
+```
+
+Run step 2 from a checkout of this repo (the installer ships with it).
+
+### What each step does
+
+| Step | Creates | Tracked by |
+| --- | --- | --- |
+| `npx skills add …` | `~/.agents/skills/<skill>/` copies (SKILL.md, WORKFLOW*.md, references/, evals/) | skills.sh (`skills-lock.json`) |
+| `install.py --harness` | `~/.agents/scripts/geo-seo-skills/{scripts,templates,extensions,plugins}/` + `~/.geo-seo-skills/venv/` + `~/.geo-seo-skills/manifest.json` | this repo's manifest |
+
+The runtime installer **never writes into `~/.agents/skills/`** — foreign
+skills already living there (anyone's) can never be clobbered.
+
+### Path resolution in the installed layout
+
+The source tree keeps its repo-relative references (`scripts/runner.py`,
+`skills/ai-crawlers/references/crawlers.md`, `templates/report/report.md`).
+At install time the installer rewrites those references **in the installed
+copies only**, so every WORKFLOW invocation resolves from any working
+directory:
+
+- `python scripts/runner.py <script>` → `python ~/.agents/scripts/geo-seo-skills/scripts/runner.py <script>`
+- `skills/<name>/…` cross-skill references → `../<name>/…` (sibling skill
+  directories under `~/.agents/skills/`) — deliberately relative, so they
+  do not depend on the runtime's location
+- `templates/…`, `extensions/…`, `plugins/…` → the installed runtime's
+  directories
+
+The rewrite is idempotent and lives in `scripts/rewrite_paths.py`. After a
+skills.sh update re-copies the skill directories (which restores the
+repo-relative form), re-run the rewrite step:
+
+```bash
+python scripts/install.py --skills-root ~/.agents/skills
+```
+
+The runner itself resolves scripts relative to its own location
+(`Path(__file__).parent`), so once the runtime is installed,
+`python ~/.agents/scripts/geo-seo-skills/scripts/runner.py <script>` works
+from any cwd with no further configuration. No PATH wrapper is installed —
+the installed WORKFLOW copies carry the resolved path.
+
+### Custom locations
+
+```bash
+# Runtime + venv somewhere else entirely (e.g. a scratch home for testing):
+python scripts/install.py --dest /tmp/scratch --harness --harness-root /tmp/scratch/.agents/scripts/geo-seo-skills
+
+# Skills root elsewhere:
+python scripts/install.py --skills-root /tmp/scratch/.agents/skills
+```
+
+### Uninstall
+
+Everything `install.py` created is manifest-tracked:
+
+```bash
+python scripts/uninstall.py            # venv + harness runtime, together
+```
+
+The skills.sh-side copies under `~/.agents/skills/` are removed by the
+documented skills.sh route (they are not this installer's to remove — the
+installer never wrote them). Only manifest-listed paths are deleted; the
+system Python, foreign skills, and your files are never touched.
+
+## Checkout (contributor path)
+
+The source tree remains the dev path — clone it and everything works
+unchanged, repo-relative.
 
 No installation required for the runner itself. The runner uses only Python stdlib. Most bundled scripts are stdlib-only too; `scripts/fetch_page.py` additionally requires the parsing/charset libraries from `requirements-dev.txt`.
 
@@ -62,7 +151,12 @@ Or for a custom destination:
 python scripts/uninstall.py --dest /path/to/install
 ```
 
-Only manifest-listed files are removed. The system Python and your files are never touched.
+When installed with `--harness`, the same command removes the venv **and**
+the harness runtime under `~/.agents/scripts/geo-seo-skills/` together (the
+manifest records both). Only manifest-listed files are removed. The system
+Python, your files, and any foreign skills under `~/.agents/skills/` are
+never touched. The skills.sh-side skill copies are removed by the documented
+skills.sh route.
 
 ## Local data directory (audit baselines)
 
@@ -109,7 +203,11 @@ native discovery, a drop-in copy, or the AGENTS.md router fallback.
 
 ### OpenCode (primary, tested)
 
-OpenCode discovers skills natively. Point it at this repository (or copy
+OpenCode discovers skills natively. The recommended install is the
+harness-side one above (`npx skills add … -a opencode` +
+`install.py --harness`): skills land in `~/.agents/skills/`, the runtime in
+`~/.agents/scripts/geo-seo-skills/`, and `/geo-optimizer <url>` works from
+any working repo. From a checkout, point OpenCode at the repository (or copy
 `skills/` into your project's skill location); each `SKILL.md` frontmatter is
 loaded automatically and the body lazy-loads on invocation. The optional
 tool-call guard plugin lives in `plugins/opencode/` (see its README).

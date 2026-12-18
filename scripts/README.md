@@ -25,6 +25,14 @@ requires the parsing/charset libraries declared in `requirements-dev.txt`
 - **sitemap_crawler.py** — crawl pages listed in a sitemap
 - **schema_validator.py** — detect and validate JSON-LD schema markup
 - **lint_stats.py** — honesty-contract stats lint (CI gate)
+- **install.py** — create the isolated venv and/or install the harness-side
+  runtime under `~/.agents/scripts/geo-seo-skills/` (`--harness`), and
+  rewrite installed skill copies (`--skills-root`); see
+  [docs/INSTALLATION.md](../docs/INSTALLATION.md)
+- **uninstall.py** — remove everything `install.py` created, manifest-tracked
+- **rewrite_paths.py** — repo-relative → installed-layout path rewriting
+  used by `install.py --harness` / `--skills-root`; also runnable directly
+  to re-rewrite installed copies after a skills.sh update
 
 ### Dependencies
 
