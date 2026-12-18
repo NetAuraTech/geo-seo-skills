@@ -13,3 +13,5 @@ only, never a hosted bridge. Unavailable capability → refuse with:
 
 Honesty contract: a live-data capability is **never** promised without a
 verified check that the connector exists and is configured.
+
+First run: follow [../_bootstrap.md](../_bootstrap.md).

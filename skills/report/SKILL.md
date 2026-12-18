@@ -16,3 +16,5 @@ This skill routes to shipped deliverables — it never re-implements them.
 Honesty contract: the overall score is omitted (never estimated) when
 required checks are unverified; PDF degrades to HTML with a clear message
 when pandoc/Chrome are absent; delta scores stay like-for-like.
+
+First run: follow [../_bootstrap.md](../_bootstrap.md).

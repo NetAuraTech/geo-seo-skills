@@ -7,9 +7,11 @@ description: Turn supplied keyword data (Search Console CSV export, keyword text
 
 Full procedure: read and follow [WORKFLOW.md](WORKFLOW.md).
 
-- Intent signals and clustering approach: [references/intent-signals.md](references/intent-signals.md)
+- Intent signals and clustering: [references/intent-signals.md](references/intent-signals.md)
 - Report output: `templates/report/report.md` via `scripts/render_report.py`
 
 Supplied-data-first: this skill never scrapes volume APIs. Volumes are
 "estimated" only via a configured DataForSEO extension with a user key;
-otherwise "not available" and priorities are labeled heuristics.
+else "not available"; priorities are labeled heuristics.
+
+First run: follow [../_bootstrap.md](../_bootstrap.md).

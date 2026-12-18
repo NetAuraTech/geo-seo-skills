@@ -1,11 +1,38 @@
 # Installation & Usage
 
-## One-command install (recommended)
+## Zero commands (recommended) — the skills install themselves
 
-One command does the whole harness-side setup — skills, runtime, venv, and
-path rewriting — idempotently and manifest-tracked. First time, from the
-repo (the installer ships with it; this is the only step that needs the
-checkout):
+On a harness with skill discovery (OpenCode, Pi), you never type a clone or
+an install command: open any repo, invoke a skill (`/geo-optimizer <url>`),
+and the agent handles everything. On first run the runtime is missing, so
+the skill's bootstrap reference (`skills/_bootstrap.md`, pointed at from
+every `SKILL.md`) tells the agent to:
+
+1. tell you it is "installing runtime…",
+2. clone this public repo once into the stable cache dir
+   `~/.cache/geo-seo-skills/source` — the only download, command visible in
+   the transcript,
+3. run `python ~/.cache/geo-seo-skills/source/scripts/install.py` from that
+   clone (the one-command install below),
+4. say "runtime installed" and continue with your request.
+
+Every later run takes the fast path: the runtime is present, the skill runs
+straight through. Two skills invoked in the same session before the first
+install finished are safe — the installer is idempotent (the second run
+refreshes in place and keeps the existing venv).
+
+**Honest failure:** if the clone or the install fails (no network, no git,
+no Python), the agent stops and reports the failure — it never fabricates
+results and never half-installs. Install manually (below) when that happens.
+
+The cached clone is re-usable forever: `git pull` in
+`~/.cache/geo-seo-skills/source` and a re-run of its installer picks up the
+new version (the manifest records the source as `source_dir`).
+
+## One-command install (manual alternative)
+
+The same setup as one command you type. First time, from the repo (the
+installer ships with it; this is the only step that needs the checkout):
 
 ```bash
 git clone https://github.com/NetAuraTech/geo-seo-skills.git && cd geo-seo-skills
@@ -16,19 +43,42 @@ That single command:
 
 - copies this repo's skill directories into `~/.agents/skills/` (your
   harness discovers them from there — foreign skills already living in that
-  directory are never touched or overwritten),
+  directory are never touched or overwritten), plus the shared bootstrap
+  reference `~/.agents/skills/_bootstrap.md` the `SKILL.md` pointers
+  reference,
 - installs the runtime (scripts/, templates/, extensions/, plugins/) under
   `~/.agents/scripts/geo-seo-skills/`,
 - creates the isolated venv at `~/.geo-seo-skills/venv` (add `--with-pip`
   if you want pip in it for the optional dev/test dependencies),
 - rewrites the repo-relative references in the installed copies so every
   WORKFLOW invocation resolves from any working directory,
-- writes `~/.geo-seo-skills/manifest.json` listing everything it created,
-  so `python scripts/uninstall.py` removes exactly those and nothing else.
+- writes `~/.geo-seo-skills/manifest.json` listing everything it created
+  (including `source_dir` — the checkout the install was built from), so
+  `python scripts/uninstall.py` removes exactly those and nothing else.
 
 Then open **any** working repo: invoke a skill (`/geo-optimizer <url>`) and
 the agent executes the scripts itself, with the working repo's source
 available for fixes.
+
+### The bootstrap cache dir and --source-dir
+
+The agent-driven bootstrap clones into the stable cache dir
+`~/.cache/geo-seo-skills/source` and runs the installer from that checkout;
+the manifest records it as `source_dir`. A run from any checkout records
+that checkout; a self-update re-run from the installed runtime records
+`--source-dir DIR` when given, and otherwise carries the previously
+recorded source — so the cached clone is always discoverable for the next
+refresh:
+
+```bash
+# Refresh from the cached bootstrap clone:
+git -C ~/.cache/geo-seo-skills/source pull
+python ~/.cache/geo-seo-skills/source/scripts/install.py
+```
+
+`--source-dir` is record-only: the installer never reads from or writes to
+the recorded directory (it installs from its own tree); the record exists so
+a later refresh can find the source.
 
 ### Updates and self-update
 
@@ -46,11 +96,13 @@ copies, re-rewrites the installed markdown, and rewrites the manifest.
 **The update story, honestly:** the installed copy is a **frozen snapshot**.
 The installed installer refreshes the install *from its own tree* — it does
 not fetch a newer version. To move to a newer version, run the installer
-from a fresh clone (or after `git pull` in a checkout); a checkout run also
-refreshes the installed runtime and skill copies *from the checkout*, so
-"uninstall + one command from an updated checkout" is always a clean
-refresh. The other case is harmless: re-running the installed installer only
-ever re-creates what is already installed.
+from a fresh clone (or after `git pull` in a checkout — including the
+bootstrap cache dir `~/.cache/geo-seo-skills/source`, whose path the
+manifest records as `source_dir`); a checkout run also refreshes the
+installed runtime and skill copies *from the checkout*, so "uninstall + one
+command from an updated checkout" is always a clean refresh. The other case
+is harmless: re-running the installed installer only ever re-creates what is
+already installed.
 
 ### Path resolution in the installed layout
 
@@ -106,9 +158,10 @@ behavior only: foreign skills are never modified.
 | Path | Contents | Tracked by |
 | --- | --- | --- |
 | `~/.agents/skills/<skill>/` | this repo's skill copies (SKILL.md, WORKFLOW*.md, references/, evals/) | this installer's manifest (copy-missing; foreign skills untouched) |
+| `~/.agents/skills/_bootstrap.md` | the shared runtime bootstrap the SKILL.md pointers reference | this installer's manifest |
 | `~/.agents/scripts/geo-seo-skills/{scripts,templates,extensions,plugins}/` + `LICENSE` | the runtime | this installer's manifest |
 | `~/.geo-seo-skills/venv/` | the isolated venv | this installer's manifest |
-| `~/.geo-seo-skills/manifest.json` | the manifest of everything created | — |
+| `~/.geo-seo-skills/manifest.json` | the manifest of everything created (incl. `source_dir` — the recorded source checkout) | — |
 
 ### Custom locations
 

@@ -19,10 +19,19 @@ full build waves. Harness support is labeled per harness below —
 
 ## Installation
 
-**One-command install (recommended)** — one command does the whole
-harness-side setup: skills are copied into `~/.agents/skills/` (discovered
-natively by your harness), the runtime (the bundled Python scripts) lands
-under `~/.agents/scripts/geo-seo-skills/`, an isolated venv is created at
+**Zero commands — the skills install themselves.** On a harness with skill
+discovery (OpenCode, Pi), open any repo, invoke a skill (`/geo-optimizer
+<url>`), and on first run the agent reads the skill's bootstrap reference,
+clones this public repo once into `~/.cache/geo-seo-skills/source`, runs the
+installer from that clone, and continues with your request. The clone is the
+only download, its command stays visible in the transcript, and a failed
+bootstrap stops honestly — nothing is fabricated, nothing half-installed.
+Second run and every run after: straight through (runtime already present).
+
+**One-command install (manual alternative)** — the same setup in one command
+you type: skills are copied into `~/.agents/skills/` (discovered natively by
+your harness), the runtime (the bundled Python scripts) lands under
+`~/.agents/scripts/geo-seo-skills/`, an isolated venv is created at
 `~/.geo-seo-skills/venv`, and every installed copy has its repo-relative
 paths rewritten. First time, from the repo (the installer ships with it):
 
@@ -43,6 +52,11 @@ The installer never touches foreign skills already living in
 `~/.agents/skills/` — only this repo's own skill directories are copied or
 refreshed. Uninstall is manifest-tracked: `python scripts/uninstall.py`
 removes exactly what the installer created.
+
+The bootstrap clone lives at the stable cache dir
+`~/.cache/geo-seo-skills/source` (recorded in the manifest as `source_dir`),
+so a later refresh — `git pull` in that clone, then a re-run — always finds
+the same source, and the self-update story below stays coherent.
 
 The skills.sh route stays supported as the alternative skill route —
 `npx skills@latest add NetAuraTech/geo-seo-skills -a opencode` copies the

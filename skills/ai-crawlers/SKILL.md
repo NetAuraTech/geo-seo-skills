@@ -16,3 +16,5 @@ Honesty contract: every claim cites the bot governing it (never GPTBot for
 ChatGPT Search citability); a training opt-out is a policy choice, never a
 visibility failure; llms.txt carries zero score weight; no "AI visibility
 rate" — only factual per-bot statuses.
+
+First run: follow [../_bootstrap.md](../_bootstrap.md).

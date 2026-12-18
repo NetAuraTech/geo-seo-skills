@@ -24,6 +24,16 @@ skills/<name>/
     └── evals.json    # behavioral test cases (>= 3)
 ```
 
+Plus one shared file at the `skills/` root: `_bootstrap.md` — the runtime
+bootstrap the agent follows on first run (issue #81). Every `SKILL.md` ends
+with a one-line pointer to it (`First run: read [../_bootstrap.md](../_bootstrap.md).`)
+— the < 1 KB budget does not fit the bootstrap inline, so it lives in one
+shared reference and the agent follows the pointer. The installer copies it
+next to the installed skill directories (manifest-tracked; foreign files at
+the name are never overwritten — a symlink destination is reported and left
+untouched). When adding a skill, end its `SKILL.md` with the same pointer
+line and keep the file under 1 KB.
+
 ### 1. Thin `SKILL.md` (< 1 KB)
 
 The entry point carries YAML frontmatter (`name`, `description`) and a pointer
