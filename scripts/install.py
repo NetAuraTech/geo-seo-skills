@@ -6,6 +6,7 @@ Usage:
     python scripts/install.py --update           # same, refreshed (self-update)
     python scripts/install.py --dest DIR [--with-pip] [--harness] [--harness-root DIR]
     python scripts/install.py --skills-root DIR [--copy-missing] [--runtime-root DIR]
+    python scripts/install.py --source-dir DIR   # record the cached source checkout
 
 Default (no flags, or --update) — the whole harness-side setup of issue #79,
 idempotent and re-runnable:
@@ -46,6 +47,17 @@ the skills.sh alternative route: after
 update, which restores the repo-relative form), run this installer with
 --skills-root to rewrite the installed copies in place.
 
+Agent-driven bootstrap (issue #81): the skills carry a shared bootstrap
+reference (`skills/_bootstrap.md`, referenced from every SKILL.md). On first
+run the agent clones this repo into the stable cache dir
+`~/.cache/geo-seo-skills/source` and runs `python
+~/.cache/geo-seo-skills/source/scripts/install.py` from that checkout — the
+install then records the checkout in the manifest's `source_dir`, so a later
+refresh (or a `git pull` in the cached clone followed by a re-run) finds the
+same source and the #79 frozen-snapshot story stays coherent: the cached
+clone is re-runnable forever, and `--source-dir DIR` records an explicit
+source on a self-update re-run from the installed runtime.
+
 No downloads beyond what Python's stdlib venv does locally; the system
 Python is never modified.
 """
@@ -63,11 +75,16 @@ from pathlib import Path
 # when this file runs from the installed runtime, where the sibling copy sits
 # next to it.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from rewrite_paths import rewrite_markdown_tree  # noqa: E402
+from rewrite_paths import rewrite_markdown_text, rewrite_markdown_tree  # noqa: E402
 
 DEFAULT_DEST = Path.home() / ".geo-seo-skills"
 DEFAULT_HARNESS_ROOT = Path.home() / ".agents" / "scripts" / "geo-seo-skills"
 DEFAULT_SKILLS_ROOT = Path.home() / ".agents" / "skills"
+# The stable cache location for the agent-driven bootstrap clone (issue #81):
+# `git clone <repo> ~/.cache/geo-seo-skills/source` then run the installer
+# from that checkout with --source-dir pointing at it. The installer records
+# it in the manifest so later refreshes can find the cached source.
+DEFAULT_SOURCE_DIR = Path.home() / ".cache" / "geo-seo-skills" / "source"
 VENV_DIRNAME = "venv"
 MANIFEST_NAME = "manifest.json"
 
@@ -77,6 +94,10 @@ MANIFEST_NAME = "manifest.json"
 RUNTIME_DIRS = ("scripts", "templates", "extensions", "plugins")
 # Files copied verbatim into the runtime root.
 RUNTIME_FILES = ("LICENSE",)
+# Shared reference files copied into the skills root (issue #81): the runtime
+# bootstrap the SKILL.md pointers reference (../_bootstrap.md). Copied next
+# to the skill directories, foreign files at the same name are never touched.
+SHARED_SKILL_FILES = ("_bootstrap.md",)
 # Markers that identify a git checkout: the runtime copy carries neither.
 _GIT_MARKER = ".git"
 _SKILLS_MARKER = "skills"
@@ -403,6 +424,33 @@ def _install_skills_full(repo_root, skills_root, runtime_root, skill_names=None,
         handled += 1
         recorded.append(name)
         notes.append(f"installed skill {name}/")
+
+    # Shared reference files (the runtime bootstrap, issue #81): copied next
+    # to the skill directories so every installed SKILL.md pointer
+    # (../_bootstrap.md) resolves. The filename is reserved by this
+    # installer (like the skill directory names): an existing plain file is
+    # refreshed from the repo; a symlink or non-plain destination is reported
+    # and left untouched — the installer never writes through a symlink.
+    skills_root.mkdir(parents=True, exist_ok=True)
+    for filename in SHARED_SKILL_FILES:
+        src = repo_root / "skills" / filename
+        dst = skills_root / filename
+        if not src.is_file():
+            continue
+        if dst.exists():
+            if dst.is_symlink() or not dst.is_file() or not _in_tree(dst, skills_root):
+                notes.append(f"{dst} is not a plain file inside the skills root; left untouched")
+                continue
+            # Our own shared file from an earlier install: refresh it.
+        source_text = src.read_text(encoding="utf-8")
+        rewritten = rewrite_markdown_text(source_text, runtime_root)
+        if dst.is_file() and not dst.is_symlink() and \
+                dst.read_text(encoding="utf-8") == rewritten:
+            continue  # already in place, unchanged (idempotent re-run)
+        dst.write_text(rewritten, encoding="utf-8")
+        if created is not None and str(dst) not in created:
+            created.append(str(dst))
+        notes.append(f"installed shared reference {filename}")
     return handled, notes
 
 
@@ -419,7 +467,7 @@ def _create_venv(venv_dir, with_pip):
         raise RuntimeError(f"venv python missing at {python_bin}")
 
 
-def install_full(dest, skills_root, harness_root, with_pip):
+def install_full(dest, skills_root, harness_root, with_pip, source_dir=None):
     """The whole harness-side setup in one idempotent, manifest-tracked run
     (issue #79): venv + runtime + skill copies + path rewriting.
 
@@ -429,6 +477,12 @@ def install_full(dest, skills_root, harness_root, with_pip):
     safe: the venv is kept when present, the runtime and skill copies are
     refreshed from the running installer's tree, foreign directories are
     never touched, and the manifest is rewritten from scratch.
+
+    `source_dir` (issue #81 bootstrap) records WHERE the source checkout
+    lives — the stable cache dir the agent-driven clone lands in (the
+    installer's own checkout by default, or the manifest-recorded source on
+    a self-update re-run). It is stored in the manifest so a later refresh
+    can find the cached source and re-run the installer from it.
     """
     repo_root = Path(__file__).resolve().parent.parent
     from_checkout = (repo_root / _SKILLS_MARKER).is_dir()
@@ -439,6 +493,19 @@ def install_full(dest, skills_root, harness_root, with_pip):
     harness_root = harness_root.expanduser().resolve()
     venv_dir = dest / VENV_DIRNAME
     manifest_path = dest / MANIFEST_NAME
+
+    # The source directory recorded in the manifest: this run's checkout when
+    # running from one; otherwise (self-update from the frozen snapshot) the
+    # explicitly given --source-dir, or the source the previous manifest
+    # recorded (so a re-run keeps finding the cached bootstrap clone).
+    recorded_source = None
+    previous_manifest = _read_manifest(dest)
+    if from_checkout:
+        recorded_source = str(repo_root)
+    elif source_dir is not None:
+        recorded_source = str(Path(source_dir).expanduser().resolve())
+    elif previous_manifest and previous_manifest.get("source_dir"):
+        recorded_source = previous_manifest["source_dir"]
 
     # Refuse to install into a checkout (checkout mode only): the runtime
     # copy would try to copy the repo into itself. In self-update mode the
@@ -460,7 +527,7 @@ def install_full(dest, skills_root, harness_root, with_pip):
     # re-run never loses the recorded skill set.
     skill_names = None
     if self_update:
-        previous = _read_manifest(dest)
+        previous = previous_manifest
         skill_names = _manifest_skill_names(previous, skills_root)
         if not skill_names:
             print(
@@ -475,7 +542,7 @@ def install_full(dest, skills_root, harness_root, with_pip):
     # earlier run created (the venv, in particular: it is kept, not
     # re-created, so without this the uninstaller would orphan it).
     carried = []
-    previous = _read_manifest(dest)
+    previous = previous_manifest
     if previous:
         for entry in previous.get("created", []):
             path = Path(entry).resolve()
@@ -552,6 +619,11 @@ def install_full(dest, skills_root, harness_root, with_pip):
         "harness_root": str(harness_root),
         "skills_root": str(skills_root),
     }
+    if recorded_source:
+        # The stable checkout the install was (re)built from — the bootstrap
+        # cache dir (~/.cache/geo-seo-skills/source) or this run's checkout.
+        # Recorded so a later refresh finds the cached source (issue #81).
+        manifest["source_dir"] = recorded_source
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
 
     print(f"Installed isolated venv at {venv_dir}")
@@ -559,6 +631,8 @@ def install_full(dest, skills_root, harness_root, with_pip):
         print(f"  {note}")
     print(f"Harness runtime installed at {harness_root}")
     print(f"Skills installed at {skills_root}")
+    if recorded_source:
+        print(f"Source recorded in manifest: {recorded_source}")
     print(f"Manifest written to {manifest_path}")
     print(f"Venv python: {python_bin}")
     print("The system Python was not modified.")
@@ -727,22 +801,37 @@ def main(argv=None):
             "skills root as its sibling ../scripts/geo-seo-skills/)"
         ),
     )
+    parser.add_argument(
+        "--source-dir",
+        type=Path,
+        default=None,
+        help=(
+            "record a source checkout in the manifest (the stable cache dir "
+            f"the agent-driven bootstrap clones into, default convention: "
+            f"{DEFAULT_SOURCE_DIR}). The full setup records the checkout it "
+            "runs from; on a self-update re-run from the installed runtime "
+            "it records --source-dir, falling back to the previously "
+            "recorded source. Never read from, never written to — recording "
+            "only, so a later refresh can find the cached source"
+        ),
+    )
     args = parser.parse_args(argv)
 
     # Mode dispatch — backward compatibility first, the one-command form is
     # additive:
     #
-    # - --skills-root given and nothing else (± --copy-missing / --runtime-root)
-    #   → the legacy skills.sh rewrite route (rewrite or copy the repo's
-    #     skill directories in place; foreign skills untouched).
+    # - --skills-root given and nothing else (± --copy-missing / --runtime-root
+    #   / --source-dir) → the legacy skills.sh rewrite route (rewrite or copy
+    #   the repo's skill directories in place; foreign skills untouched).
     # - --harness / --with-pip / --copy-missing → the legacy venv-first
     #   route (--copy-missing without --skills-root stays a no-op, as before).
     # - --dest alone (non-default) → the legacy venv-only route.
     # - --harness-root alone (default --dest, no --skills-root) → the legacy
     #   venv-only route (the harness root was ignored without --harness).
     # - Everything else — no flags, --update, or combinations of the
-    #   location flags (--dest / --harness-root / --skills-root) — runs the
-    #   one-command full setup with the given overrides.
+    #   location flags (--dest / --harness-root / --skills-root /
+    #   --source-dir) — runs the one-command full setup with the given
+    #   overrides.
     skills_route = (
         args.skills_root is not None
         and not args.update
@@ -750,6 +839,7 @@ def main(argv=None):
         and args.harness_root is None
         and not args.harness
         and not args.with_pip
+        and args.source_dir is None
     )
     if skills_route:
         return install_skills(args.skills_root, args.copy_missing, args.runtime_root)
@@ -760,6 +850,7 @@ def main(argv=None):
         or args.copy_missing
         or (
             not args.update
+            and args.source_dir is None
             and (
                 (
                     args.dest != DEFAULT_DEST
@@ -785,7 +876,9 @@ def main(argv=None):
     harness_root = (
         args.harness_root if args.harness_root is not None else DEFAULT_HARNESS_ROOT
     )
-    return install_full(args.dest, skills_root, harness_root, args.with_pip)
+    return install_full(
+        args.dest, skills_root, harness_root, args.with_pip, args.source_dir
+    )
 
 
 if __name__ == "__main__":

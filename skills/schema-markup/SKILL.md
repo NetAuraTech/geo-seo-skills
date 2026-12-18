@@ -14,4 +14,6 @@ Full procedure: read and follow [WORKFLOW.md](WORKFLOW.md).
 Honesty contract: markup never claims more than the page shows (missing
 evidence → property omitted; required property missing → entity not
 generated); `sameAs` copied from page links, never fabricated; JSON-LD
-validated before write; self-published review markup flagged, not generated.
+validated first; self-published review markup flagged, not generated.
+
+First run: follow [../_bootstrap.md](../_bootstrap.md).

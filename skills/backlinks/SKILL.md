@@ -11,7 +11,9 @@ Full procedure: read and follow [WORKFLOW.md](WORKFLOW.md).
 - Report output: `templates/report/report.md` via `scripts/render_report.py`
 
 Honesty contract: the graph is measured from the crawl; thresholds that
-turn measurements into findings are labeled this skill's heuristics.
+turn measurements into findings are labeled heuristics.
 External backlink data is never scraped without a user key — without the
-DataForSEO extension configured, the external section refuses: "external
-backlink analysis requires DataForSEO extension".
+DataForSEO extension configured, the external section refuses:
+"requires DataForSEO extension".
+
+First run: follow [../_bootstrap.md](../_bootstrap.md).
