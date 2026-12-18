@@ -6,11 +6,15 @@ Usage:
 
 Deletes exactly the paths listed in <dest>/manifest.json, plus the manifest
 itself, and the destination directory if it ends up empty. When the
-installer ran with --harness, the manifest also records the harness runtime
-root (`harness_root`, e.g. ~/.agents/scripts/geo-seo-skills); the paths
-under that root are removed too, along with empty parent directories left
-behind. Nothing else is touched: the system Python, other virtual
-environments, foreign skills, and user files are never modified.
+installer ran with --harness (or the one-command install), the manifest also
+records the harness runtime root (`harness_root`, e.g.
+~/.agents/scripts/geo-seo-skills); the paths under that root are removed
+too, along with empty parent directories left behind. The one-command
+install additionally records the skills root (`skills_root`, e.g.
+~/.agents/skills); the skill directories it wrote there are removed as
+well — only the manifest-listed ones, so foreign skills are never touched.
+Nothing else is touched: the system Python, other virtual environments,
+foreign skills, and user files are never modified.
 """
 
 import argparse
@@ -61,22 +65,34 @@ def uninstall(dest):
 
     dest = dest.resolve()
     # The harness runtime root, when the manifest records one (--harness
-    # installs). Paths under it are deletable even though they live outside
-    # the venv destination; nothing else outside `dest` ever is.
+    # installs, or the one-command install). Paths under it are deletable
+    # even though they live outside the venv destination; nothing else
+    # outside `dest` ever is.
     harness_root = manifest.get("harness_root")
     harness_root = Path(harness_root).resolve() if harness_root else None
+    # The skills root, when the manifest records one (one-command install).
+    # Only the skill directories this installer wrote are deletable — the
+    # safety guard below still restricts deletion to inside that root, so
+    # foreign skills (never listed in `created`) are never touched.
+    skills_root = manifest.get("skills_root")
+    skills_root = Path(skills_root).resolve() if skills_root else None
 
     removed = []
     for entry in manifest.get("created", []):
         path = Path(entry).resolve()
         # Safety guard: only ever delete things inside the install
-        # destination, or inside the manifest-recorded harness root.
+        # destination, inside the manifest-recorded harness root, or inside
+        # the manifest-recorded skills root.
         inside_dest = dest == path or dest in path.parents
         inside_harness = (
             harness_root is not None
             and (harness_root == path or harness_root in path.parents)
         )
-        if not (inside_dest or inside_harness):
+        inside_skills = (
+            skills_root is not None
+            and (skills_root == path or skills_root in path.parents)
+        )
+        if not (inside_dest or inside_harness or inside_skills):
             print(f"skipping {path}: outside install destination {dest}")
             continue
         _remove_tracked(path, removed)
@@ -97,6 +113,10 @@ def uninstall(dest):
     # never removed.
     if harness_root is not None and harness_root.exists():
         removed.extend(_remove_empty_parents(harness_root, Path(harness_root.anchor)))
+    # The one-command install's skill copies: remove the skills root itself
+    # only if we emptied it (foreign skills keep it alive).
+    if skills_root is not None and skills_root.exists():
+        removed.extend(_remove_empty_parents(skills_root, Path(skills_root.anchor)))
 
     print(f"Removed {len(removed)} manifest-listed item(s); no residuals left.")
     return 0
