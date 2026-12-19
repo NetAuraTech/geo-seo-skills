@@ -26,13 +26,15 @@ requires the parsing/charset libraries declared in `requirements-dev.txt`
 - **schema_validator.py** — detect and validate JSON-LD schema markup
 - **lint_stats.py** — honesty-contract stats lint (CI gate)
 - **install.py** — the one-command harness-side install (issue #79): with no
-  flags (or `--update`) it does the whole setup — venv + runtime under
-  `~/.agents/scripts/geo-seo-skills/` + skill copies into `~/.agents/skills/`
-  + path rewriting — idempotent and manifest-tracked; the installed runtime's
-  own copy self-updates by absolute path (frozen snapshot — see the module
-  docstring). Legacy flags (`--dest`, `--with-pip`, `--harness`,
-  `--harness-root`, `--skills-root`, `--copy-missing`, `--runtime-root`) keep
-  working; see [docs/INSTALLATION.md](../docs/INSTALLATION.md)
+  flags (or `--update`) it does the whole setup — venv with pip +
+  `requirements-dev.txt` dependencies installed into it (issue #85) +
+  runtime under `~/.agents/scripts/geo-seo-skills/` + skill copies into
+  `~/.agents/skills/` + path rewriting — idempotent and manifest-tracked;
+  the installed runtime's own copy self-updates by absolute path (frozen
+  snapshot — see the module docstring). Legacy flags (`--dest`,
+  `--with-pip`, `--harness`, `--harness-root`, `--skills-root`,
+  `--copy-missing`, `--runtime-root`) keep working; `--no-venv-deps` skips
+  the dependency install; see [docs/INSTALLATION.md](../docs/INSTALLATION.md)
 - **uninstall.py** — remove everything `install.py` created, manifest-tracked
 - **rewrite_paths.py** — repo-relative → installed-layout path rewriting
   used by `install.py` (one-command install and `--skills-root`); also
@@ -46,7 +48,19 @@ requires the parsing/charset libraries declared in `requirements-dev.txt`
 The runner and all scripts except `fetch_page.py` and `agent_readiness.py`
 use only the Python standard library. `fetch_page.py` and `agent_readiness.py`
 (the latter imports the former's fetch/SSR-SPA machinery) import the parsing/charset
-libraries declared in `requirements-dev.txt`:
+libraries declared in `requirements-dev.txt`.
+
+The one-command install (`python scripts/install.py`, no flags) creates the
+venv with pip and installs those libraries into it automatically — run the
+dep-needing scripts through the installed venv's python (the runner uses its
+own interpreter):
+
+```bash
+python scripts/install.py   # venv with pip + requirements-dev.txt deps
+~/.geo-seo-skills/venv/bin/python ~/.agents/scripts/geo-seo-skills/scripts/runner.py fetch_page.py https://example.com
+```
+
+Manual/legacy route (or after `--no-venv-deps`):
 
 ```bash
 python scripts/install.py --with-pip

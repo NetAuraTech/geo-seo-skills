@@ -32,8 +32,11 @@ Second run and every run after: straight through (runtime already present).
 you type: skills are copied into `~/.agents/skills/` (discovered natively by
 your harness), the runtime (the bundled Python scripts) lands under
 `~/.agents/scripts/geo-seo-skills/`, an isolated venv is created at
-`~/.geo-seo-skills/venv`, and every installed copy has its repo-relative
-paths rewritten. First time, from the repo (the installer ships with it):
+`~/.geo-seo-skills/venv` **with pip and the skills' runtime dependencies
+installed into it** (`requirements-dev.txt`: the parsing/charset libraries
+`fetch_page.py` needs — the first run works on the first try), and every
+installed copy has its repo-relative paths rewritten. First time, from the
+repo (the installer ships with it):
 
 ```bash
 git clone https://github.com/NetAuraTech/geo-seo-skills.git && cd geo-seo-skills
@@ -51,7 +54,10 @@ for a new version re-run from a fresh clone or an updated checkout):
 The installer never touches foreign skills already living in
 `~/.agents/skills/` — only this repo's own skill directories are copied or
 refreshed. Uninstall is manifest-tracked: `python scripts/uninstall.py`
-removes exactly what the installer created.
+removes exactly what the installer created (the venv with its dependencies
+included — they live inside the venv directory). The system Python is never
+modified; the only download beyond the stdlib venv is the
+`requirements-dev.txt` packages into the venv (skip with `--no-venv-deps`).
 
 The bootstrap clone lives at the stable cache dir
 `~/.cache/geo-seo-skills/source` (recorded in the manifest as `source_dir`),
@@ -79,7 +85,7 @@ cd geo-seo-skills
 
 | Harness | Label | Install |
 | --- | --- | --- |
-| OpenCode | **tested** (primary) | One command from a checkout: `python scripts/install.py` (skills → `~/.agents/skills/`, runtime → `~/.agents/scripts/geo-seo-skills/`, venv, path rewriting; self-update via `--update`). Alternative: `npx skills@latest add NetAuraTech/geo-seo-skills -a opencode` + the installer's rewrite step. Or from a checkout: native skill discovery — point it at the repo (or copy `skills/` into your project's skill location); `SKILL.md` frontmatter loads automatically, the body lazy-loads on invocation. Optional tool-call guard plugin in `plugins/opencode/`. |
+| OpenCode | **tested** (primary) | One command from a checkout: `python scripts/install.py` (skills → `~/.agents/skills/`, runtime → `~/.agents/scripts/geo-seo-skills/`, venv with pip + `requirements-dev.txt` dependencies, path rewriting; self-update via `--update`). Alternative: `npx skills@latest add NetAuraTech/geo-seo-skills -a opencode` + the installer's rewrite step. Or from a checkout: native skill discovery — point it at the repo (or copy `skills/` into your project's skill location); `SKILL.md` frontmatter loads automatically, the body lazy-loads on invocation. Optional tool-call guard plugin in `plugins/opencode/`. |
 | Pi | **tested** (discovery + loading) | Implements the Agent Skills spec. Drop-in: `mkdir -p .pi/skills && cp -r skills/* .pi/skills/` (or `~/.pi/agent/skills/` for user level). `AGENTS.md` is loaded natively. Investigation: [docs/harnesses/pi.md](docs/harnesses/pi.md). |
 | DeepSeek Harness (dsh) | **theoretical** (format-compatible; no end-to-end run) | Agent-Skills-compatible local provider. Drop-in: `mkdir -p .agents/skills && cp -r skills/* .agents/skills/`. Not verified end-to-end (developer preview at investigation time); see [docs/harnesses/deepseek.md](docs/harnesses/deepseek.md) for what was and was not run. |
 | Any other harness | documented fallback | The agent reads the root [AGENTS.md](AGENTS.md) intent→skill router and follows each skill's `WORKFLOW.md` as the canonical procedure; all scripts run through the single runner below. |
@@ -191,7 +197,11 @@ The same building blocks the skills use, directly:
 # Page fetch + parse → structured JSON:
 # title, meta, canonical, headings, links, images, JSON-LD (@graph
 # flattening), security headers, redirect chain, SSR/SPA detection.
+# Needs the parsing libraries (requirements-dev.txt): from a checkout run
+# it in an environment that has them; from an install run it through the
+# installed venv's python (the one-command install put them there):
 python scripts/runner.py fetch_page.py https://example.com
+# ~/.geo-seo-skills/venv/bin/python ~/.agents/scripts/geo-seo-skills/scripts/runner.py fetch_page.py https://example.com
 ```
 
 ```json
