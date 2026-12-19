@@ -16,4 +16,4 @@ evidence → property omitted; required property missing → entity not
 generated); `sameAs` copied from page links, never fabricated; JSON-LD
 validated first; self-published review markup flagged, not generated.
 
-First run: follow [../_bootstrap.md](../_bootstrap.md).
+First run: follow [_bootstrap.md](_bootstrap.md).

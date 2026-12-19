@@ -14,4 +14,4 @@ Supplied-data-first: this skill never scrapes volume APIs. Volumes are
 "estimated" only via a configured DataForSEO extension with a user key;
 else "not available"; priorities are labeled heuristics.
 
-First run: follow [../_bootstrap.md](../_bootstrap.md).
+First run: follow [_bootstrap.md](_bootstrap.md).

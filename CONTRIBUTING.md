@@ -18,21 +18,41 @@ The skill layout is one canonical pattern, mechanical to follow. Use
 ```
 skills/<name>/
 ├── SKILL.md          # thin entry point — frontmatter + pointer (< 1 KB)
+├── _bootstrap.md     # per-skill runtime bootstrap copy (identical in every skill)
 ├── WORKFLOW.md       # canonical procedure — the full workflow, loaded on demand
 ├── references/       # background knowledge — lazy-loaded only when the workflow says so
 └── evals/
     └── evals.json    # behavioral test cases (>= 3)
 ```
 
-Plus one shared file at the `skills/` root: `_bootstrap.md` — the runtime
-bootstrap the agent follows on first run (issue #81). Every `SKILL.md` ends
-with a one-line pointer to it (`First run: read [../_bootstrap.md](../_bootstrap.md).`)
-— the < 1 KB budget does not fit the bootstrap inline, so it lives in one
-shared reference and the agent follows the pointer. The installer copies it
-next to the installed skill directories (manifest-tracked; foreign files at
-the name are never overwritten — a symlink destination is reported and left
-untouched). When adding a skill, end its `SKILL.md` with the same pointer
-line and keep the file under 1 KB.
+The runtime bootstrap (issue #81, fixed for the npx route in #83) lives in
+one canonical source at the `skills/` root — `_bootstrap.md` — and in an
+**identical per-skill copy** inside every skill directory. Every `SKILL.md`
+ends with a one-line same-dir pointer
+(`First run: read [_bootstrap.md](_bootstrap.md).`) — the < 1 KB budget does
+not fit the bootstrap inline, so it travels as a file. The per-skill copy is
+deliberate: the `npx skills add` installer copies `skills/<name>/`
+directories but not loose files at the `skills/` root, so a shared root-level
+file never reaches the installed copies (the dangling-pointer bug of #83). A
+file inside the skill directory travels with it on every route (npx skills
+add, the repo installer, a manual `cp -r`). The installer also copies the
+canonical root file next to the installed skill directories (manifest-tracked;
+foreign files at the name are never overwritten — a symlink destination is
+reported and left untouched), keeping the older `../_bootstrap.md` pointer
+form resolvable.
+
+**Keeping the copies in sync:** after editing `skills/_bootstrap.md`, run
+
+```bash
+python scripts/generate_skill_bootstraps.py          # regenerate all per-skill copies
+python scripts/generate_skill_bootstraps.py --check  # CI gate: exit 1 on drift
+```
+
+The regression test `test_every_skill_md_bootstrap_reference_resolves_in_same_dir`
+asserts every `skills/*/SKILL.md` bootstrap pointer resolves to a file that
+exists **within the same skill directory** — the test that would have caught
+the #83 dangling pointer. When adding a skill, end its `SKILL.md` with the
+same pointer line, run the generator, and keep the file under 1 KB.
 
 ### 1. Thin `SKILL.md` (< 1 KB)
 

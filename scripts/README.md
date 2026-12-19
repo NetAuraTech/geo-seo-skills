@@ -37,6 +37,9 @@ requires the parsing/charset libraries declared in `requirements-dev.txt`
 - **rewrite_paths.py** — repo-relative → installed-layout path rewriting
   used by `install.py` (one-command install and `--skills-root`); also
   runnable directly to re-rewrite installed copies after a skills.sh update
+- **generate_skill_bootstraps.py** — regenerates the per-skill
+  `_bootstrap.md` copies from the canonical `skills/_bootstrap.md`
+  (run after editing the source; `--check` is the CI drift gate, issue #83)
 
 ### Dependencies
 

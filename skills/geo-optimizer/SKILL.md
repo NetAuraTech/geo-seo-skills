@@ -17,4 +17,4 @@ Scores are labeled heuristics; optimize ships only verified evidence;
 opt-outs are policy findings, not vetoes; failed runs are missing
 coverage, not zeros.
 
-First run: read [../_bootstrap.md](../_bootstrap.md).
+First run: read [_bootstrap.md](_bootstrap.md).
