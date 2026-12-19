@@ -1,4 +1,4 @@
-"""Tests for the agent-driven bootstrap (issues #81, #83).
+"""Tests for the agent-driven bootstrap (issues #81, #83, #85).
 
 The bootstrap text has one canonical source (skills/_bootstrap.md) and an
 identical per-skill copy in every skill directory
@@ -11,11 +11,19 @@ never reached the installed copies. The agent clones the repo into the
 stable cache dir (~/.cache/geo-seo-skills/source by convention) and runs
 the installer from that checkout.
 
+Issue #85 (the pip-less-venv bug): the one-command install creates the venv
+with pip AND installs requirements-dev.txt into it, so fetch_page.py works
+on the first run. The regression tests below simulate a scratch home from
+runtime-missing to a working fetch_page.py run through the installed
+runtime (the exact bug: ModuleNotFoundError: charset_normalizer).
+
 These tests cover: the per-skill copies exist and stay in sync, the pointer
 resolves within the same skill directory (the regression test for #83),
 the bootstrap text survives rewrite_paths.py, the installer-side behavior
 (shared file installed and rewritten safely, source dir recorded in the
-manifest, double-run idempotency), and the SKILL.md < 1 KB budget.
+manifest, double-run idempotency), the #85 first-run story (venv with pip +
+deps, fetch_page.py through the installed runner, the pre-#85 pip-less venv
+repair, --no-venv-deps), and the SKILL.md < 1 KB budget.
 
 Every test installs into a scratch home under tmp_path — the real
 ~/.agents/ and ~/.geo-seo-skills/ are never touched.
@@ -28,13 +36,19 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INSTALL = REPO_ROOT / "scripts" / "install.py"
 UNINSTALL = REPO_ROOT / "scripts" / "uninstall.py"
 GENERATE = REPO_ROOT / "scripts" / "generate_skill_bootstraps.py"
+REQUIREMENTS = REPO_ROOT / "requirements-dev.txt"
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 from rewrite_paths import rewrite_markdown_text  # noqa: E402
+
+# The libraries fetch_page.py imports (requirements-dev.txt's runtime set).
+FETCH_DEPS = ("bs4", "lxml", "charset_normalizer")
 
 
 def run(script, *args, cwd=REPO_ROOT):
@@ -54,6 +68,16 @@ def one_command_install(home, *extra):
         "--harness-root", str(home / ".agents" / "scripts" / "geo-seo-skills"),
         "--skills-root", str(home / ".agents" / "skills"),
         *extra,
+    )
+
+
+def venv_python(home):
+    return str(home / ".geo-seo-skills" / "venv" / "bin" / "python")
+
+
+def installed_runner(home):
+    return str(
+        home / ".agents" / "scripts" / "geo-seo-skills" / "scripts" / "runner.py"
     )
 
 
@@ -200,6 +224,11 @@ def test_bootstrap_reference_exists_and_is_referenced():
     assert "~/.cache/geo-seo-skills/source/scripts/install.py" in text
     # The runtime-missing check the agent performs first.
     assert "~/.agents/scripts/geo-seo-skills/scripts/runner.py" in text
+    # Issue #85: the bootstrap tells the agent to run dep-needing scripts
+    # through the installed venv's python (the runner uses its own
+    # interpreter, so bare `python` would hit the ModuleNotFoundError).
+    assert "~/.geo-seo-skills/venv/bin/python" in text
+    assert "fetch_page.py" in text
     # The honesty contract: honest stop on failure, visible command.
     assert "honestly" in text
     for skill_md in sorted((REPO_ROOT / "skills").glob("*/SKILL.md")):
@@ -425,6 +454,213 @@ def test_uninstall_removes_bootstrap_reference(tmp_path):
     assert uninstall.returncode == 0, uninstall.stdout + uninstall.stderr
     assert not (home / ".agents" / "skills" / "_bootstrap.md").exists()
     assert not (home / ".geo-seo-skills").exists()
+
+
+# --- issue #85: the first run works on the first try --------------------------
+#
+# The bug: the bootstrap ran install.py without --with-pip → the venv had no
+# pip → requirements-dev.txt was never installed → fetch_page.py died with
+# ModuleNotFoundError: charset_normalizer on the first real run (observed
+# 2026-12-19). The fix: the one-command install creates the venv with pip
+# AND installs requirements-dev.txt into it. These tests simulate a scratch
+# home (runtime missing → bootstrap sequence → the exact failing call) and
+# pin every leg of the story.
+
+
+def test_first_run_bootstrap_makes_fetch_page_work(tmp_path, fixture_server):
+    """THE regression test for issue #85, end to end on a scratch home:
+    runtime missing → one-command install (the bootstrap's single command) →
+    fetch_page.py through the INSTALLED runner with the INSTALLED venv's
+    python exits 0 with the deps importable. Pre-fix this was
+    ModuleNotFoundError: No module named 'charset_normalizer'."""
+    home = tmp_path / "home"
+    home.mkdir()
+    # Runtime missing (the bootstrap's check): nothing installed yet.
+    assert not (home / ".agents" / "scripts" / "geo-seo-skills" / "scripts" / "runner.py").exists()
+
+    result = one_command_install(home)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    # The venv carries pip and the parsing/charset libraries.
+    venv_py = venv_python(home)
+    assert Path(venv_py).exists()
+    assert (home / ".geo-seo-skills" / "venv" / "bin" / "pip").exists() or \
+        (home / ".geo-seo-skills" / "venv" / "bin" / "pip3").exists()
+    probe = subprocess.run(
+        [venv_py, "-c", "import bs4, lxml, charset_normalizer; print('ok')"],
+        capture_output=True, text=True,
+    )
+    assert probe.returncode == 0, f"deps not importable: {probe.stderr}"
+
+    # The exact failing call of the bug report: fetch_page.py through the
+    # installed runner, with the venv python (the runner uses its own
+    # interpreter — the bootstrap documents this invocation).
+    fetch = subprocess.run(
+        [venv_py, installed_runner(home), "fetch_page.py", fixture_server.url("/")],
+        capture_output=True, text=True, timeout=120,
+    )
+    assert fetch.returncode == 0, (
+        f"fetch_page.py failed on the first run — the #85 bug is back:\n"
+        f"{fetch.stdout}\n{fetch.stderr}"
+    )
+    data = json.loads(fetch.stdout)
+    assert data["title"], "fetch_page.py returned no title"
+    assert data["links"]["internal"], "fetch_page.py returned no internal links"
+
+
+def test_first_run_install_reports_the_dependency_install(tmp_path):
+    """The one-command install says what it did with the dependencies (the
+    docs and the installer tell the same story): the venv is created with
+    pip and requirements-dev.txt is installed into it."""
+    home = tmp_path / "home"
+    home.mkdir()
+    result = one_command_install(home)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "installed requirements-dev.txt into the venv" in result.stdout
+    assert "requirements-dev.txt" in result.stdout
+
+
+def test_rerun_does_not_reinstall_dependencies(tmp_path):
+    """Idempotency of the #85 fix: a re-run with the deps already present
+    skips the pip install entirely (no re-download) and says so."""
+    home = tmp_path / "home"
+    home.mkdir()
+    first = one_command_install(home)
+    assert first.returncode == 0, first.stdout + first.stderr
+
+    second = one_command_install(home)
+    assert second.returncode == 0, second.stdout + second.stderr
+    assert "venv dependencies already present" in second.stdout
+    assert "installed requirements-dev.txt" not in second.stdout
+
+
+def test_pre85_pipless_venv_is_repaired_in_place(tmp_path):
+    """Migration path for installs made before the fix: a pip-less venv (the
+    old bootstrap's output) is repaired in place with stdlib ensurepip and
+    then gets its dependencies — no uninstall needed, the install state and
+    the manifest stay intact."""
+    home = tmp_path / "home"
+    home.mkdir()
+    venv_dir = home / ".geo-seo-skills" / "venv"
+    venv_dir.parent.mkdir(parents=True)
+    # A pre-#85 venv: created without pip, exactly what the old bootstrap left.
+    subprocess.run(
+        [sys.executable, "-m", "venv", "--without-pip", str(venv_dir)],
+        check=True, capture_output=True,
+    )
+
+    result = one_command_install(home)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "repaired the existing pip-less venv in place" in result.stdout
+    assert "installed requirements-dev.txt into the venv" in result.stdout
+
+    probe = subprocess.run(
+        [venv_python(home), "-c", "import bs4, charset_normalizer; print('ok')"],
+        capture_output=True, text=True,
+    )
+    assert probe.returncode == 0, f"repaired venv lacks the deps: {probe.stderr}"
+    # The venv is still manifest-tracked (uninstallable).
+    manifest = read_manifest(home)
+    assert venv_dir in {Path(p) for p in manifest["created"]}
+
+
+def test_no_venv_deps_is_the_honest_escape_hatch(tmp_path):
+    """--no-venv-deps (one-command mode only) creates a stdlib-only venv:
+    the install succeeds, the deps are NOT there, and fetch_page.py fails
+    with the documented ModuleNotFoundError until they are installed by
+    hand. The flag never silently pretends the deps are present."""
+    home = tmp_path / "home"
+    home.mkdir()
+    result = one_command_install(home, "--no-venv-deps")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "installed requirements-dev.txt" not in result.stdout
+
+    probe = subprocess.run(
+        [venv_python(home), "-c", "import bs4"],
+        capture_output=True, text=True,
+    )
+    assert probe.returncode != 0, "deps were installed despite --no-venv-deps"
+    # And the venv still has pip (the package install can happen by hand).
+    assert (home / ".geo-seo-skills" / "venv" / "bin" / "pip").exists() or \
+        (home / ".geo-seo-skills" / "venv" / "bin" / "pip3").exists()
+
+
+def test_no_venv_deps_is_rejected_on_legacy_routes(tmp_path):
+    """--no-venv-deps is a one-command-mode modifier only: combined with a
+    legacy route it is rejected (exit 2) instead of silently ignored."""
+    result = run(INSTALL, "--no-venv-deps", "--with-pip",
+                 "--dest", str(tmp_path / "dest"))
+    assert result.returncode == 2
+    assert "--no-venv-deps applies to the one-command install only" in \
+        result.stdout + result.stderr
+
+
+def test_fresh_install_with_unreachable_deps_stops_honestly(tmp_path, monkeypatch):
+    """The honest stop on a fresh install whose dependency install fails
+    (simulated: no PyPI reachability): exit 1, the error names the problem,
+    and the venv this run created is removed again — nothing half-installed,
+    nothing orphaned (the #85 acceptance: the bootstrap never leaves a
+    broken runtime behind)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("install_under_test", INSTALL)
+    install_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(install_mod)
+
+    def fake_install_deps(venv_dir, repo_root):
+        return False, "pip install failed (simulated: PyPI unreachable); dependencies NOT installed"
+
+    monkeypatch.setattr(install_mod, "_install_venv_deps", fake_install_deps)
+
+    home = tmp_path / "home"
+    home.mkdir()
+    rc = install_mod.install_full(
+        home / ".geo-seo-skills",
+        home / ".agents" / "skills",
+        home / ".agents" / "scripts" / "geo-seo-skills",
+        False,  # with_pip
+        None,   # source_dir
+    )
+    assert rc == 1
+    venv_dir = home / ".geo-seo-skills" / "venv"
+    assert not venv_dir.exists(), (
+        "the failed fresh install left the venv behind (half-install)"
+    )
+    assert not (home / ".agents" / "scripts" / "geo-seo-skills").exists(), (
+        "the failed fresh install left the runtime behind"
+    )
+
+
+def test_deps_live_inside_the_venv_and_uninstall_removes_them(tmp_path):
+    """The dependency install touches nothing outside the venv: the system
+    Python is never modified, and the manifest-tracked uninstall removes
+    the venv WITH its site-packages (they live inside the venv directory)."""
+    home = tmp_path / "home"
+    home.mkdir()
+    result = one_command_install(home)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    venv_dir = home / ".geo-seo-skills" / "venv"
+    site_packages = venv_dir / "lib"
+    assert site_packages.is_dir(), "no site-packages in the venv"
+    # The deps live inside the venv directory (the uninstaller owns them).
+    assert any(
+        (site_packages).rglob("charset_normalizer*")
+    ), "charset_normalizer was not installed into the venv"
+
+    uninstall = run(UNINSTALL, "--dest", str(home / ".geo-seo-skills"))
+    assert uninstall.returncode == 0, uninstall.stdout + uninstall.stderr
+    assert not venv_dir.exists(), "venv (with its deps) survived the uninstall"
+
+
+def test_install_help_tells_the_deps_story():
+    """install.py --help tells the same story as the docs: the one-command
+    install creates the venv with pip and installs requirements-dev.txt."""
+    result = run(INSTALL, "--help")
+    assert result.returncode == 0
+    text = result.stdout
+    assert "requirements-dev.txt" in text
+    assert "--no-venv-deps" in text
 
 
 # --- the SKILL.md size budget (CONTRIBUTING: < 1 KB) ---------------------------

@@ -17,10 +17,26 @@ from every `SKILL.md`) tells the agent to:
    clone (the one-command install below),
 4. say "runtime installed" and continue with your request.
 
+That one command creates the isolated venv at `~/.geo-seo-skills/venv`
+**with pip** and installs the skills' runtime dependencies
+(`requirements-dev.txt`: the parsing/charset libraries `fetch_page.py`
+needs, plus pytest) **into the venv** — the first run works on the first
+try (issue #85: the pre-#85 bootstrap left the venv pip-less and dep-less,
+and `fetch_page.py` failed with `ModuleNotFoundError`). The system Python
+is never modified. When a workflow runs a script that needs those libraries
+(`fetch_page.py`, `agent_readiness.py`), the agent runs it through the
+installed venv's python — the runner executes scripts with its own
+interpreter:
+
+```bash
+~/.geo-seo-skills/venv/bin/python ~/.agents/scripts/geo-seo-skills/scripts/runner.py fetch_page.py <url>
+```
+
 Every later run takes the fast path: the runtime is present, the skill runs
 straight through. Two skills invoked in the same session before the first
 install finished are safe — the installer is idempotent (the second run
-refreshes in place and keeps the existing venv).
+refreshes in place, keeps the existing venv, and skips the dependency
+install when the venv already has the libraries).
 
 **Honest failure:** if the clone or the install fails (no network, no git,
 no Python), the agent stops and reports the failure — it never fabricates
@@ -50,8 +66,14 @@ That single command:
   reference,
 - installs the runtime (scripts/, templates/, extensions/, plugins/) under
   `~/.agents/scripts/geo-seo-skills/`,
-- creates the isolated venv at `~/.geo-seo-skills/venv` (add `--with-pip`
-  if you want pip in it for the optional dev/test dependencies),
+- creates the isolated venv at `~/.geo-seo-skills/venv` **with pip** and
+  installs `requirements-dev.txt` into it (beautifulsoup4, lxml,
+  charset-normalizer — the parsing/charset libraries `fetch_page.py`
+  imports — plus pytest). This is the one download of the install and it
+  goes into the venv only: the system Python is never modified. Re-runs
+  skip it when the venv already has the libraries; `--no-venv-deps` skips
+  the package install (a stdlib-only venv — `fetch_page.py` then fails
+  until the deps are installed by hand),
 - rewrites the repo-relative references in the installed copies so every
   WORKFLOW invocation resolves from any working directory,
 - writes `~/.geo-seo-skills/manifest.json` listing everything it created
@@ -164,7 +186,7 @@ behavior only: foreign skills are never modified.
 | `~/.agents/skills/<skill>/` | this repo's skill copies (SKILL.md, _bootstrap.md, WORKFLOW*.md, references/, evals/) | this installer's manifest (copy-missing; foreign skills untouched) |
 | `~/.agents/skills/_bootstrap.md` | the canonical runtime bootstrap the SKILL.md pointers reference | this installer's manifest |
 | `~/.agents/scripts/geo-seo-skills/{scripts,templates,extensions,plugins}/` + `LICENSE` | the runtime | this installer's manifest |
-| `~/.geo-seo-skills/venv/` | the isolated venv | this installer's manifest |
+| `~/.geo-seo-skills/venv/` | the isolated venv — with pip and `requirements-dev.txt` installed into it (the skills' runtime dependencies; they live inside the venv, so the uninstall removes them with it) | this installer's manifest |
 | `~/.geo-seo-skills/manifest.json` | the manifest of everything created (incl. `source_dir` — the recorded source checkout) | — |
 
 ### Custom locations
@@ -212,7 +234,7 @@ python scripts/install.py --skills-root ~/.agents/skills [--copy-missing] [--run
 The source tree remains the dev path — clone it and everything works
 unchanged, repo-relative.
 
-No installation required for the runner itself. The runner uses only Python stdlib. Most bundled scripts are stdlib-only too; `scripts/fetch_page.py` additionally requires the parsing/charset libraries from `requirements-dev.txt`.
+No installation required for the runner itself. The runner uses only Python stdlib. Most bundled scripts are stdlib-only too; `scripts/fetch_page.py` (and `agent_readiness.py`, which reuses its fetch machinery) additionally requires the parsing/charset libraries from `requirements-dev.txt` — from a checkout, run them in an environment that has those libraries (the dev venv below), or through the installed venv's python after a one-command install.
 
 ```bash
 # Clone the repo
@@ -229,8 +251,10 @@ python scripts/runner.py fetch_page.py https://example.com
 
 ## Optional isolated venv
 
-For isolated dependency installs (dev dependencies, script dependencies like
-`fetch_page.py`'s parsing libraries), create an isolated virtual environment:
+The one-command install already creates the venv with pip and installs
+`requirements-dev.txt` into it — this section is for the manual/legacy
+route (or after `--no-venv-deps`), to install the same dependency set by
+hand into an isolated virtual environment:
 
 ```bash
 python scripts/install.py --with-pip
@@ -241,11 +265,16 @@ This creates:
 - `~/.geo-seo-skills/venv/` — isolated Python virtual environment
 - `~/.geo-seo-skills/manifest.json` — manifest of everything created, for clean uninstall
 
-**No system Python modification.** The venv is self-contained. The runner itself never requires the venv; only scripts that import the libraries in `requirements-dev.txt` (currently `fetch_page.py`: beautifulsoup4, lxml, charset-normalizer) need it.
+**No system Python modification.** The venv is self-contained. The runner itself never requires the venv; only scripts that import the libraries in `requirements-dev.txt` (currently `fetch_page.py` and `agent_readiness.py`: beautifulsoup4, lxml, charset-normalizer) need it — run them through the venv's python:
+
+```bash
+~/.geo-seo-skills/venv/bin/python ~/.agents/scripts/geo-seo-skills/scripts/runner.py fetch_page.py https://example.com
+```
 
 ### Install with pip
 
-To include pip in the venv (needed for installing dependencies like pytest or the parsing libraries):
+To include pip in the venv on the legacy route (the one-command install
+always includes it — issue #85):
 
 ```bash
 python scripts/install.py --with-pip

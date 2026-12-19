@@ -2,6 +2,12 @@
 # needs pytest plus the parsing/charset libraries fetch_page.py imports:
 #   python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 #   .venv/bin/python -m pytest tests/ -v
+#
+# The one-command install (scripts/install.py, no flags) installs this same
+# file into the isolated venv at ~/.geo-seo-skills/venv automatically
+# (issue #85) — run fetch_page.py / agent_readiness.py through that venv's
+# python:
+#   ~/.geo-seo-skills/venv/bin/python ~/.agents/scripts/geo-seo-skills/scripts/runner.py fetch_page.py <url>
 pytest>=8.0
 beautifulsoup4>=4.12
 lxml>=5.0
