@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""One-command harness-side install: venv + runtime + skill copies + rewriting.
+"""One-command harness-side install: venv + deps + runtime + skill copies + rewriting.
 
 Usage:
     python scripts/install.py                    # full setup, everything default
     python scripts/install.py --update           # same, refreshed (self-update)
+    python scripts/install.py --no-venv-deps     # skip installing requirements-dev.txt
     python scripts/install.py --dest DIR [--with-pip] [--harness] [--harness-root DIR]
     python scripts/install.py --skills-root DIR [--copy-missing] [--runtime-root DIR]
     python scripts/install.py --source-dir DIR   # record the cached source checkout
@@ -11,8 +12,16 @@ Usage:
 Default (no flags, or --update) — the whole harness-side setup of issue #79,
 idempotent and re-runnable:
 
-- isolated venv at ~/.geo-seo-skills/venv/ (with pip when --with-pip is given
-  or the existing venv already has one),
+- isolated venv at ~/.geo-seo-skills/venv/ created WITH pip (issue #85: the
+  first run must work on the first try), with requirements-dev.txt installed
+  into it (beautifulsoup4, lxml, charset-normalizer — the parsing/charset
+  libraries fetch_page.py imports — plus pytest for the test suite). This is
+  the one download of the install and it goes into the venv only: the system
+  Python is never modified. --no-venv-deps skips the package install (a
+  stdlib-only venv; fetch_page.py then fails until the deps are installed by
+  hand); an existing venv that already has the deps is left untouched (no
+  re-download on a re-run), and an existing pip-less venv is reported with
+  the honest fix instead of being silently left broken.
 - runtime copy (scripts/, templates/, extensions/, plugins/) at
   ~/.agents/scripts/geo-seo-skills/,
 - this repo's skill directories copied into ~/.agents/skills/ (copy-missing
@@ -32,38 +41,49 @@ refreshes the installed runtime and skill copies FROM the checkout, so an
 uninstall + one command from an updated checkout is always a clean refresh.
 
 Idempotency: re-running is always safe. The venv is kept when present (its
-pip presence is kept too); the runtime copy is removed and recopied from the
-running installer's tree (the recorded source; refresh semantics — run from
-a fresh clone to pick up a new version); skill directories are refreshed the
-same way; foreign directories are never modified; the manifest is rewritten
-from scratch. Uninstall stays manifest-tracked: one
-`python scripts/uninstall.py` removes exactly what this script created.
+dependencies are re-checked, never re-downloaded when already installed; a
+pre-#85 pip-less venv is repaired in place with stdlib ensurepip when
+possible, and honestly reported when it is not); the runtime copy is removed
+and recopied from the running installer's tree (the recorded source; refresh
+semantics — run from a fresh clone to pick up a new version); skill
+directories are refreshed the same way; foreign directories are never
+modified; the manifest is rewritten from scratch. Uninstall stays
+manifest-tracked: one `python scripts/uninstall.py` removes exactly what
+this script created (the venv with its dependencies included — they live
+inside the venv directory).
 
 Backward compatibility: every earlier flag still works as before —
 --dest, --with-pip, --harness, --harness-root, --skills-root, --copy-missing,
---runtime-root — the no-flags form is additive. The --skills-root mode is
+--runtime-root — the no-flags form is additive. --with-pip is now the legacy
+venv-route flag only: the one-command install always creates the venv with
+pip (issue #85). The --skills-root mode is
 the skills.sh alternative route: after
 `npx skills add NetAuraTech/geo-seo-skills -a opencode` (or a skills.sh
 update, which restores the repo-relative form), run this installer with
 --skills-root to rewrite the installed copies in place.
 
-Agent-driven bootstrap (issue #81, npx-route fix #83): every skill directory
-carries its own `_bootstrap.md` copy (canonical source
+Agent-driven bootstrap (issue #81, npx-route fix #83, deps fix #85): every
+skill directory carries its own `_bootstrap.md` copy (canonical source
 `skills/_bootstrap.md`, referenced from every SKILL.md via a same-dir
 pointer), so the bootstrap travels with the skill directory on every route —
 including `npx skills add`, which copies skill directories but not loose
 files. On first
 run the agent clones this repo into the stable cache dir
-`~/.cache/geo-seo-skills/source` and runs `python
-~/.cache/geo-seo-skills/source/scripts/install.py` from that checkout — the
+`~/.cache/geo-seo-skills/source` and runs that checkout's installer once
+(plain `python <checkout>/scripts/install.py` — the clone-and-run pair IS
+the one command; the checkout runs from its own tree, so no --source-dir is
+needed). That one command creates the venv with pip AND installs
+requirements-dev.txt into it, so `fetch_page.py` works on the first run
+(issue #85: the pre-#85 bootstrap left the venv pip-less and dep-less). The
 install then records the checkout in the manifest's `source_dir`, so a later
 refresh (or a `git pull` in the cached clone followed by a re-run) finds the
 same source and the #79 frozen-snapshot story stays coherent: the cached
 clone is re-runnable forever, and `--source-dir DIR` records an explicit
 source on a self-update re-run from the installed runtime.
 
-No downloads beyond what Python's stdlib venv does locally; the system
-Python is never modified.
+The only downloads beyond what Python's stdlib venv does locally are the
+requirements-dev.txt packages (PyPI, into the venv only — --no-venv-deps
+opts out); the system Python is never modified.
 """
 
 import argparse
@@ -471,7 +491,16 @@ def _install_skills_full(repo_root, skills_root, runtime_root, skill_names=None,
 
 
 def _venv_has_pip(venv_dir):
-    return (venv_dir / "bin" / "pip").exists() or (venv_dir / "Scripts" / "pip.exe").exists()
+    """True when the venv has a usable pip. ensurepip bootstraps pip3/pip3.x
+    first and the `pip` symlink only when the venv was created with
+    with_pip=True, so all forms count."""
+    bin_dir = venv_dir / "bin"
+    scripts_dir = venv_dir / "Scripts"
+    return (
+        any((bin_dir / name).exists() for name in ("pip", "pip3"))
+        or (scripts_dir / "pip.exe").exists()
+        or (scripts_dir / "pip3.exe").exists()
+    )
 
 
 def _create_venv(venv_dir, with_pip):
@@ -483,7 +512,99 @@ def _create_venv(venv_dir, with_pip):
         raise RuntimeError(f"venv python missing at {python_bin}")
 
 
-def install_full(dest, skills_root, harness_root, with_pip, source_dir=None):
+def _venv_python(venv_dir):
+    """The venv's interpreter path (POSIX layout; Windows is not a target)."""
+    return venv_dir / "bin" / "python"
+
+
+def _ensurepip_venv(venv_dir):
+    """Give an existing pip-less venv a pip, using the stdlib ensurepip
+    module inside the venv itself (no downloads).
+
+    Repair path for venvs created before issue #85 (the bootstrap left them
+    pip-less, so fetch_page.py failed on first run). Returns True when the
+    venv has pip afterwards. ensurepip is deliberately NOT used to install
+    requirements-dev.txt — that is _install_venv_deps' job.
+    """
+    python_bin = _venv_python(venv_dir)
+    try:
+        result = subprocess.run(
+            [str(python_bin), "-m", "ensurepip", "--upgrade"],
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0 and _venv_has_pip(venv_dir)
+
+
+def _venv_deps_present(venv_dir):
+    """True when the venv's interpreter can import the libraries
+    fetch_page.py needs (bs4, lxml, charset_normalizer) — the runtime
+    dependency set declared in requirements-dev.txt. One subprocess call,
+    stdlib-only probe; anything that fails counts as "not present"."""
+    python_bin = _venv_python(venv_dir)
+    if not python_bin.exists():
+        return False
+    try:
+        result = subprocess.run(
+            [str(python_bin), "-c",
+             "import bs4, lxml, charset_normalizer"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0
+
+
+def _install_venv_deps(venv_dir, repo_root):
+    """Install requirements-dev.txt into the venv with its own pip (issue
+    #85). The one download of the install; it goes into the venv only —
+    the system Python is never modified.
+
+    Idempotent: when the deps are already importable the pip install is
+    skipped entirely (no re-download on a re-run). Returns
+    (ok, note): ok=False means the install failed — the caller decides
+    whether that is fatal (first run) or a warning (re-run with a working
+    venv).
+    """
+    requirements = repo_root / "requirements-dev.txt"
+    if not requirements.is_file():
+        return True, "requirements-dev.txt not found in the source tree; skipped"
+    if _venv_deps_present(venv_dir):
+        return True, "venv dependencies already present; kept"
+    if not _venv_has_pip(venv_dir):
+        return False, (
+            "the venv has no pip — cannot install the dependencies. "
+            "Run scripts/uninstall.py and re-run this installer to rebuild "
+            "the venv with pip"
+        )
+    python_bin = _venv_python(venv_dir)
+    pip_bin = venv_dir / "bin" / "pip"
+    if not pip_bin.exists():
+        # ensurepip bootstraps pip3 first; the `pip` symlink may be absent.
+        pip_bin = venv_dir / "bin" / "pip3"
+    try:
+        result = subprocess.run(
+            [str(python_bin), str(pip_bin), "install", "-q", "-r", str(requirements)],
+            capture_output=True,
+            text=True,
+            timeout=900,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, f"could not run pip install ({exc}); dependencies NOT installed"
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip().splitlines()
+        tail = detail[-1] if detail else "no output"
+        return False, f"pip install failed ({tail}); dependencies NOT installed"
+    return True, "installed requirements-dev.txt into the venv (pip + parsing deps)"
+
+
+def install_full(dest, skills_root, harness_root, with_pip, source_dir=None,
+                 venv_deps=True):
     """The whole harness-side setup in one idempotent, manifest-tracked run
     (issue #79): venv + runtime + skill copies + path rewriting.
 
@@ -493,6 +614,14 @@ def install_full(dest, skills_root, harness_root, with_pip, source_dir=None):
     safe: the venv is kept when present, the runtime and skill copies are
     refreshed from the running installer's tree, foreign directories are
     never touched, and the manifest is rewritten from scratch.
+
+    `venv_deps` (issue #85) controls the one-command dependency story: when
+    True (the default — the one-command install), the venv is created with
+    pip and requirements-dev.txt is installed into it, so fetch_page.py
+    works on the first run. When False (--no-venv-deps) the venv is created
+    without the package install (stdlib-only venv; the flag is the honest
+    escape hatch for offline installs — the deps can be installed by hand
+    later).
 
     `source_dir` (issue #81 bootstrap) records WHERE the source checkout
     lives — the stable cache dir the agent-driven clone lands in (the
@@ -571,28 +700,78 @@ def install_full(dest, skills_root, harness_root, with_pip, source_dir=None):
     created = [str(manifest_path)]
     notes = []
 
-    # 1. Isolated venv (stdlib venv; no downloads). Kept when already
-    #    present — --with-pip alone never rebuilds it (it would duplicate
-    #    every site-package); a fresh install with --with-pip gets pip.
+    # 1. Isolated venv (stdlib venv module; the dependency install below is
+    #    the one download, into the venv only). The one-command install
+    #    always creates it WITH pip and installs requirements-dev.txt into
+    #    it (issue #85: the bootstrap's first run must work on the first
+    #    try — a pip-less, dep-less venv made fetch_page.py fail). Kept when
+    #    already present; a pre-#85 pip-less venv is repaired in place with
+    #    stdlib ensurepip when possible.
+    venv_created_this_run = False
     if venv_dir.exists():
         notes.append(f"venv already present at {venv_dir}; kept")
         if str(venv_dir) not in created:
             created.append(str(venv_dir))
-        if with_pip and not _venv_has_pip(venv_dir):
-            notes.append(
-                "note: --with-pip was not applied — the venv already exists; "
-                "run scripts/uninstall.py first to rebuild it with pip"
-            )
+        if not _venv_has_pip(venv_dir):
+            # A pip-less venv (the legacy --with-pip-less route, or a
+            # pre-#85 bootstrap venv): repair it in place with stdlib
+            # ensurepip — no downloads, nothing rebuilt, the install state
+            # (and the manifest) stays intact.
+            if _ensurepip_venv(venv_dir):
+                notes.append(
+                    "repaired the existing pip-less venv in place "
+                    "(ensurepip)"
+                )
+            else:
+                notes.append(
+                    "warning: the venv has no pip and could not be repaired "
+                    "in place — run scripts/uninstall.py and re-run this "
+                    "installer to rebuild it with pip"
+                )
     else:
         dest.mkdir(parents=True, exist_ok=True)
         try:
-            _create_venv(venv_dir, with_pip)
+            # The one-command install always creates the venv with pip —
+            # even with --no-venv-deps, so the dependencies can be
+            # installed by hand later (the flag skips the automatic
+            # requirements install, not the venv's own tooling).
+            _create_venv(venv_dir, True)
         except Exception as exc:  # venv module errors are varied; report and stop
             print(f"error: could not create the venv at {venv_dir}: {exc}")
             return 1
         created.append(str(venv_dir))
+        venv_created_this_run = True
         notes.append(f"created isolated venv at {venv_dir}")
-    python_bin = venv_dir / "bin" / "python"
+    python_bin = _venv_python(venv_dir)
+
+    # 1b. The skills' runtime dependencies (issue #85): requirements-dev.txt
+    #     into the venv with its own pip — beautifulsoup4, lxml,
+    #     charset-normalizer (fetch_page.py's parsing/charset libraries) and
+    #     pytest. Idempotent: skipped when the deps are already importable,
+    #     so a re-run never re-downloads. On a fresh install the failure is
+    #     FATAL — an installed-but-broken runtime is the #85 bug itself, and
+    #     the honest stop beats a silent half-install; on a re-run (the venv
+    #     may already work) it is a warning, never a destructive surprise.
+    if venv_deps:
+        deps_ok, deps_note = _install_venv_deps(venv_dir, repo_root)
+        notes.append(deps_note)
+        if not deps_ok:
+            if venv_dir.exists() and previous_manifest:
+                print(f"warning: {deps_note}")
+            else:
+                # Honest stop on a fresh install: the venv this run just
+                # created is removed again (it was never manifest-tracked —
+                # nothing half-installed, nothing orphaned); a pre-existing
+                # venv is never touched by the failure path.
+                if venv_created_this_run and venv_dir.exists():
+                    shutil.rmtree(venv_dir, ignore_errors=True)
+                print(f"error: {deps_note}")
+                print(
+                    "error: the first run must work — the runtime is NOT "
+                    "installed (honest stop; nothing half-installed). Check "
+                    "the network/PyPI reachability and re-run this installer."
+                )
+                return 1
 
     # 2. Runtime copy under the harness root. Refresh semantics in both
     #    modes: the running installer's tree is the source (a checkout
@@ -651,6 +830,12 @@ def install_full(dest, skills_root, harness_root, with_pip, source_dir=None):
         print(f"Source recorded in manifest: {recorded_source}")
     print(f"Manifest written to {manifest_path}")
     print(f"Venv python: {python_bin}")
+    if venv_deps:
+        print(
+            "Skills' runtime dependencies: installed into the venv "
+            "(requirements-dev.txt). Run scripts that need them through the "
+            f"venv python: {python_bin}"
+        )
     print("The system Python was not modified.")
     return 0
 
@@ -740,10 +925,14 @@ def main(argv=None):
         description=__doc__.splitlines()[0],
         epilog=(
             "With no flags (or --update) this is the one-command install: "
-            "venv + runtime + skill copies + path rewriting, idempotent and "
-            "manifest-tracked. The installed runtime's own install.py can "
-            "re-run it by absolute path (self-update; frozen snapshot — see "
-            "the module docstring). Legacy flag combinations keep working."
+            "venv (with pip) + requirements-dev.txt dependencies + runtime + "
+            "skill copies + path rewriting, idempotent and manifest-tracked "
+            "(issue #85: the first run works on the first try — the venv "
+            "carries the libraries fetch_page.py needs). The installed "
+            "runtime's own install.py can re-run it by absolute path "
+            "(self-update; frozen snapshot — see the module docstring). "
+            "Legacy flag combinations keep working; --no-venv-deps skips "
+            "the dependency install (one-command mode only)."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -765,7 +954,23 @@ def main(argv=None):
     parser.add_argument(
         "--with-pip",
         action="store_true",
-        help="include pip in the venv (needed for installing dev dependencies)",
+        help=(
+            "legacy venv-route flag: include pip in the venv. The "
+            "one-command install (no flags / --update) always creates the "
+            "venv with pip and installs requirements-dev.txt into it "
+            "(issue #85) — --with-pip is only meaningful on the legacy "
+            "--dest / --harness route"
+        ),
+    )
+    parser.add_argument(
+        "--no-venv-deps",
+        action="store_true",
+        help=(
+            "one-command install only: skip installing requirements-dev.txt "
+            "into the venv (stdlib-only venv — fetch_page.py will not work "
+            "until the deps are installed by hand; the honest escape hatch "
+            "for offline installs)"
+        ),
     )
     parser.add_argument(
         "--harness",
@@ -834,7 +1039,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     # Mode dispatch — backward compatibility first, the one-command form is
-    # additive:
+    # additive. The route is computed once and reused by the --no-venv-deps
+    # guard below (issue #85): the flag is a one-command-mode-only modifier
+    # and is rejected on any legacy route instead of being silently ignored.
     #
     # - --skills-root given and nothing else (± --copy-missing / --runtime-root
     #   / --source-dir) → the legacy skills.sh rewrite route (rewrite or copy
@@ -857,9 +1064,6 @@ def main(argv=None):
         and not args.with_pip
         and args.source_dir is None
     )
-    if skills_route:
-        return install_skills(args.skills_root, args.copy_missing, args.runtime_root)
-
     legacy_venv = (
         args.harness
         or args.with_pip
@@ -881,6 +1085,17 @@ def main(argv=None):
             )
         )
     )
+    if args.no_venv_deps and (skills_route or legacy_venv):
+        print(
+            "error: --no-venv-deps applies to the one-command install only "
+            "(no flags / --update, or with location-flag overrides); it is "
+            "not part of any legacy route"
+        )
+        return 2
+
+    if skills_route:
+        return install_skills(args.skills_root, args.copy_missing, args.runtime_root)
+
     if legacy_venv:
         return install(args.dest, args.with_pip, args.harness, args.harness_root)
 
@@ -893,7 +1108,8 @@ def main(argv=None):
         args.harness_root if args.harness_root is not None else DEFAULT_HARNESS_ROOT
     )
     return install_full(
-        args.dest, skills_root, harness_root, args.with_pip, args.source_dir
+        args.dest, skills_root, harness_root, args.with_pip, args.source_dir,
+        venv_deps=not args.no_venv_deps,
     )
 
 
