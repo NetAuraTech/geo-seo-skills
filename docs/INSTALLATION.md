@@ -5,8 +5,9 @@
 On a harness with skill discovery (OpenCode, Pi), you never type a clone or
 an install command: open any repo, invoke a skill (`/geo-optimizer <url>`),
 and the agent handles everything. On first run the runtime is missing, so
-the skill's bootstrap reference (`skills/_bootstrap.md`, pointed at from
-every `SKILL.md`) tells the agent to:
+the skill's bootstrap reference (the per-skill `_bootstrap.md` copy inside
+every skill directory — canonical source `skills/_bootstrap.md`, pointed at
+from every `SKILL.md`) tells the agent to:
 
 1. tell you it is "installing runtime…",
 2. clone this public repo once into the stable cache dir
@@ -43,8 +44,9 @@ That single command:
 
 - copies this repo's skill directories into `~/.agents/skills/` (your
   harness discovers them from there — foreign skills already living in that
-  directory are never touched or overwritten), plus the shared bootstrap
-  reference `~/.agents/skills/_bootstrap.md` the `SKILL.md` pointers
+  directory are never touched or overwritten; each copy carries its own
+  `_bootstrap.md` runtime-bootstrap reference), plus the canonical bootstrap
+  source `~/.agents/skills/_bootstrap.md` the older `SKILL.md` pointer forms
   reference,
 - installs the runtime (scripts/, templates/, extensions/, plugins/) under
   `~/.agents/scripts/geo-seo-skills/`,
@@ -130,8 +132,10 @@ the installed WORKFLOW copies carry the resolved path.
 ### The skills.sh route (alternative)
 
 `npx skills add` stays supported as the alternative skill route (the
-skills.sh convention). It copies the skills; this repo's installer rewrites
-the installed copies on top of it:
+skills.sh convention). It copies the skill directories — each carries its
+own `_bootstrap.md`, so the first-run bootstrap works on this route too
+(issue #83); this repo's installer rewrites the installed copies on top of
+it:
 
 ```bash
 npx skills@latest add NetAuraTech/geo-seo-skills -a opencode
@@ -157,8 +161,8 @@ behavior only: foreign skills are never modified.
 
 | Path | Contents | Tracked by |
 | --- | --- | --- |
-| `~/.agents/skills/<skill>/` | this repo's skill copies (SKILL.md, WORKFLOW*.md, references/, evals/) | this installer's manifest (copy-missing; foreign skills untouched) |
-| `~/.agents/skills/_bootstrap.md` | the shared runtime bootstrap the SKILL.md pointers reference | this installer's manifest |
+| `~/.agents/skills/<skill>/` | this repo's skill copies (SKILL.md, _bootstrap.md, WORKFLOW*.md, references/, evals/) | this installer's manifest (copy-missing; foreign skills untouched) |
+| `~/.agents/skills/_bootstrap.md` | the canonical runtime bootstrap the SKILL.md pointers reference | this installer's manifest |
 | `~/.agents/scripts/geo-seo-skills/{scripts,templates,extensions,plugins}/` + `LICENSE` | the runtime | this installer's manifest |
 | `~/.geo-seo-skills/venv/` | the isolated venv | this installer's manifest |
 | `~/.geo-seo-skills/manifest.json` | the manifest of everything created (incl. `source_dir` — the recorded source checkout) | — |

@@ -17,4 +17,4 @@ Honesty contract: every CWV number carries its source (CrUX field data or
 Lighthouse lab data, with dates); unverified metrics are never estimated;
 the overall score is omitted when a required check is unverified.
 
-First run: follow [../_bootstrap.md](../_bootstrap.md).
+First run: follow [_bootstrap.md](_bootstrap.md).

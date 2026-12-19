@@ -16,4 +16,4 @@ External backlink data is never scraped without a user key — without the
 DataForSEO extension configured, the external section refuses:
 "requires DataForSEO extension".
 
-First run: follow [../_bootstrap.md](../_bootstrap.md).
+First run: follow [_bootstrap.md](_bootstrap.md).

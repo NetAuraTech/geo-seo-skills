@@ -13,4 +13,4 @@ Full procedure: read and follow [WORKFLOW.md](WORKFLOW.md).
 Honesty contract: E-E-A-T signals are reported factually; no invented
 trust score; a simple date update is never rewarded as freshness.
 
-First run: follow [../_bootstrap.md](../_bootstrap.md).
+First run: follow [_bootstrap.md](_bootstrap.md).

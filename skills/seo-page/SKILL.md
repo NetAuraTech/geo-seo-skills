@@ -13,4 +13,4 @@ Full procedure: read and follow [WORKFLOW.md](WORKFLOW.md).
 Honesty contract: no predicted CTR lift, no invented scores; the overall
 score is omitted when a required check is unverified.
 
-First run: follow [../_bootstrap.md](../_bootstrap.md).
+First run: follow [_bootstrap.md](_bootstrap.md).
