@@ -64,11 +64,26 @@ The bootstrap clone lives at the stable cache dir
 so a later refresh — `git pull` in that clone, then a re-run — always finds
 the same source, and the self-update story below stays coherent.
 
-The skills.sh route stays supported as the alternative skill route —
-`npx skills@latest add NetAuraTech/geo-seo-skills -a opencode` copies the
-skills, and `python scripts/install.py --skills-root ~/.agents/skills`
-rewrites the installed copies (also the post-`npx skills update` refresh).
-The one-command install above is the recommended primary path.
+**skills.sh route (the Matt Pocock style)** — if you prefer the
+`npx skills` installer over the bootstrap:
+
+```bash
+npx skills@latest add NetAuraTech/geo-seo-skills -a opencode
+```
+
+Skills land in `~/.agents/skills/` (discovered natively), and the runtime
+installs itself on first skill invocation exactly as described above — the
+bootstrap travels inside every skill directory, so this route is
+self-sufficient too. After a future `npx skills update` (which overwrites
+the installed copies with repo-relative paths), refresh them with:
+
+```bash
+python scripts/install.py --skills-root ~/.agents/skills
+```
+
+(from a checkout or the cached bootstrap source — the rewrite is
+idempotent). The zero-command bootstrap above remains the recommended
+primary path.
 
 Full details, including the checkout (contributor) path, the isolated-venv
 option, custom destinations, and uninstall:
@@ -85,7 +100,7 @@ cd geo-seo-skills
 
 | Harness | Label | Install |
 | --- | --- | --- |
-| OpenCode | **tested** (primary) | One command from a checkout: `python scripts/install.py` (skills → `~/.agents/skills/`, runtime → `~/.agents/scripts/geo-seo-skills/`, venv with pip + `requirements-dev.txt` dependencies, path rewriting; self-update via `--update`). Alternative: `npx skills@latest add NetAuraTech/geo-seo-skills -a opencode` + the installer's rewrite step. Or from a checkout: native skill discovery — point it at the repo (or copy `skills/` into your project's skill location); `SKILL.md` frontmatter loads automatically, the body lazy-loads on invocation. Optional tool-call guard plugin in `plugins/opencode/`. |
+| OpenCode | **tested** (primary) | Zero commands: invoke a skill, the agent self-installs on first run (bootstrap — venv with pip + `requirements-dev.txt` dependencies, runtime, path rewriting). Alternative: `npx skills@latest add NetAuraTech/geo-seo-skills -a opencode`. Manual: `python scripts/install.py` from a checkout (skills → `~/.agents/skills/`, runtime → `~/.agents/scripts/geo-seo-skills/`, self-update via `--update`). Optional tool-call guard plugin in `plugins/opencode/`. |
 | Pi | **tested** (discovery + loading) | Implements the Agent Skills spec. Drop-in: `mkdir -p .pi/skills && cp -r skills/* .pi/skills/` (or `~/.pi/agent/skills/` for user level). `AGENTS.md` is loaded natively. Investigation: [docs/harnesses/pi.md](docs/harnesses/pi.md). |
 | DeepSeek Harness (dsh) | **theoretical** (format-compatible; no end-to-end run) | Agent-Skills-compatible local provider. Drop-in: `mkdir -p .agents/skills && cp -r skills/* .agents/skills/`. Not verified end-to-end (developer preview at investigation time); see [docs/harnesses/deepseek.md](docs/harnesses/deepseek.md) for what was and was not run. |
 | Any other harness | documented fallback | The agent reads the root [AGENTS.md](AGENTS.md) intent→skill router and follows each skill's `WORKFLOW.md` as the canonical procedure; all scripts run through the single runner below. |
